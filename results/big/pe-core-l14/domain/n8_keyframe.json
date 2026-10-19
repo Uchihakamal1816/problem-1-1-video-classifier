@@ -1,0 +1,139 @@
+{
+  "pe-core-l14": {
+    "image_params_m": 317.2,
+    "zero_shot": {
+      "n": 88,
+      "accuracy": 0.8181818181818182,
+      "accuracy_ci95": [
+        0.7386363636363636,
+        0.8977272727272727
+      ],
+      "macro_f1": 0.775,
+      "macro_f1_ci95": [
+        0.6838795522887519,
+        0.8589503785662194
+      ],
+      "per_class_f1": {
+        "Artistic Performance": 0.727,
+        "Film & Television": 0.455,
+        "Knowledge": 0.818,
+        "Life Record": 0.875,
+        "Sports Competition": 1.0
+      },
+      "confusion": [
+        [
+          8,
+          2,
+          0,
+          1,
+          0
+        ],
+        [
+          1,
+          5,
+          3,
+          2,
+          0
+        ],
+        [
+          0,
+          4,
+          18,
+          1,
+          0
+        ],
+        [
+          2,
+          0,
+          0,
+          21,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          20
+        ]
+      ],
+      "labels": [
+        "Artistic Performance",
+        "Film & Television",
+        "Knowledge",
+        "Life Record",
+        "Sports Competition"
+      ]
+    },
+    "linear_probe_cv": {
+      "n": 88,
+      "accuracy": 0.8181818181818182,
+      "accuracy_ci95": [
+        0.7386363636363636,
+        0.8977272727272727
+      ],
+      "macro_f1": 0.7730380730380731,
+      "macro_f1_ci95": [
+        0.6792835349620234,
+        0.8500685425685425
+      ],
+      "per_class_f1": {
+        "Artistic Performance": 0.769,
+        "Film & Television": 0.444,
+        "Knowledge": 0.833,
+        "Life Record": 0.818,
+        "Sports Competition": 1.0
+      },
+      "confusion": [
+        [
+          10,
+          0,
+          0,
+          1,
+          0
+        ],
+        [
+          2,
+          4,
+          4,
+          1,
+          0
+        ],
+        [
+          1,
+          1,
+          20,
+          1,
+          0
+        ],
+        [
+          2,
+          2,
+          1,
+          18,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          20
+        ]
+      ],
+      "labels": [
+        "Artistic Performance",
+        "Film & Television",
+        "Knowledge",
+        "Life Record",
+        "Sports Competition"
+      ]
+    },
+    "latency_ms": {
+      "decode_p50": 161.6510149979149,
+      "decode_p95": 225.1772068993887,
+      "encode_p50": 417.40723949988023,
+      "encode_p95": 428.0523507481121
+    }
+  }
+}
