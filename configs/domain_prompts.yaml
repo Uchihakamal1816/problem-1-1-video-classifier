@@ -1,0 +1,27 @@
+# Zero-shot text prompts per class (VideoMME `domain` target).
+# Each class embedding = mean of its prompt embeddings (prompt ensembling).
+# "Multilingual" is excluded by default: it is a language property, not a visual one,
+# and has only 2 videos in the sample.
+target: domain
+drop: [Multilingual]
+classes:
+  Knowledge:
+    - "a frame from an educational video explaining a topic"
+    - "a frame from a science or history documentary lecture"
+    - "a presenter explaining something with diagrams or maps"
+  Film & Television:
+    - "a frame from a movie or TV show"
+    - "a frame from a news broadcast"
+    - "a frame from an animated cartoon"
+  Sports Competition:
+    - "a frame from a sports broadcast"
+    - "athletes competing in a sports match"
+    - "a frame from an esports video game tournament"
+  Artistic Performance:
+    - "a frame from a live stage performance"
+    - "performers on a stage in front of an audience"
+    - "a magic show or acrobatics performance"
+  Life Record:
+    - "a frame from a personal vlog"
+    - "someone recording their daily life, cooking, travel or fashion"
+    - "a handheld video of everyday activities"

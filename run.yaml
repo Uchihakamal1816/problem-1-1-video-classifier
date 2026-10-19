@@ -4,16 +4,16 @@
 
 setup_commands:
   - "pip install -r requirements.txt"
-  # - add every other setup step here, in order (env vars, downloads, etc.)
+  - "python scripts/download_data.py --out data/videomme"
 
 run_commands:
   - "python src/main.py --help"
-  # - the real command(s) that actually run your solution
+  # decode 8 frames/video once, embed with all 5 encoders, cache to results/cache
+  - "python src/main.py embed --models all --frames 8"
+  # zero-shot + linear-probe benchmark on VideoMME domains; writes results/domain/n8_keyframe.json
+  - "python src/main.py eval --models all --frames 8"
 
-test_commands: []
-  # optional -- commands that run your own tests/checks, if you have any
+test_commands:
+  - "python -m pytest -q tests"
 
-notes: ""
-  # anything we should know before running this (e.g. "needs a GPU",
-  # "takes about 10 minutes", "expects a sample dataset already present
-  # under data/, see docs/ for where to get it")
+notes: "Needs ffmpeg on PATH for the tests (synthetic clips). GPU optional but recommended (fp16, ~1.5 GB VRAM peak); CPU works, slower. Dataset download is 11.2 GB; embed step is resumable (cached per video/model)."
