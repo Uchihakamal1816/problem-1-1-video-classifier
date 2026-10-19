@@ -3,7 +3,7 @@
   python src/main.py embed   --models all --frames 8      # decode + embed + cache
   python src/main.py eval    --models all --frames 8      # zero-shot + linear probe
   python src/main.py sheets  --out results/sheets          # contact sheets for hand labelling
-  python src/main.py predict --model mobileclip2-s2 video.mp4
+  python src/main.py predict video.mp4   # default model: pe-core-b16
 """
 from __future__ import annotations
 
@@ -270,7 +270,7 @@ def main() -> None:
     p.set_defaults(fn=cmd_features)
 
     p = sub.add_parser("cascade", help="compare Method 1 (CLIP) vs Method 2 (multimodal cascade)")
-    p.add_argument("--clip-model", default="mobileclip2-s2", choices=list(REGISTRY))
+    p.add_argument("--clip-model", default="pe-core-b16", choices=list(REGISTRY))
     p.add_argument("--prompts", default="configs/domain_prompts.yaml")
     p.add_argument("--out", default="results")
     p.add_argument("--repeats", type=int, default=5)
@@ -284,7 +284,7 @@ def main() -> None:
 
     p = sub.add_parser("predict", help="classify video files (zero-shot)")
     p.add_argument("videos", nargs="+")
-    p.add_argument("--model", default="mobileclip2-s2", choices=list(REGISTRY))
+    p.add_argument("--model", default="pe-core-b16", choices=list(REGISTRY))
     p.add_argument("--prompts", default="configs/domain_prompts.yaml")
     frame_args(p)
     p.set_defaults(fn=cmd_predict)

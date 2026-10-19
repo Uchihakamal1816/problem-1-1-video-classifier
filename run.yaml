@@ -14,7 +14,9 @@ run_commands:
   - "python src/main.py eval --models all --frames 8"
   # METHOD 2: multimodal late fusion + cascade (packet features + CLIP + S3D motion)
   - "python src/main.py features"
-  - "python src/main.py cascade --clip-model mobileclip2-s2 --out results/comparison/mobileclip2-s2"
+  - "python src/main.py cascade --clip-model pe-core-b16 --out results/comparison/pe-core-b16"
+  # classify a single video with the chosen model (Method 1, PE-Core zero-shot)
+  - "python src/main.py predict data/videomme/videos/YPaLGP_xr-w.mp4"
 
 test_commands:
   - "python -m pytest -q tests"
