@@ -100,6 +100,27 @@ QWEN_MODELS = {"qwen3vl-emb-2b": "Qwen/Qwen3-VL-Embedding-2B"}
 QWEN_VIDEO_INSTRUCTION = "Represent this video for identifying what type of video it is."
 
 
+def _conv3d_patch_embed_as_linear(patch_embed: torch.nn.Module) -> None:
+    """Replace the vision patch embedding's Conv3d with an identical matmul.
+
+    kernel == stride (2x16x16), so each output is a dot product with one flattened,
+    non-overlapping patch: Conv3d(x) == x.flatten() @ W.flatten().T + b. Measured on
+    an RTX 2050 with torch 2.9.1/cuDNN 9.10, the fp16 Conv3d took ~11.3 s per video
+    (98% of all Qwen inference time); the matmul takes milliseconds.
+    """
+    proj = patch_embed.proj
+    assert tuple(proj.kernel_size) == tuple(proj.stride), "only valid for non-overlapping patches"
+    weight = proj.weight.detach().reshape(proj.out_channels, -1)  # (embed_dim, C*T*P*P)
+    bias = proj.bias.detach() if proj.bias is not None else None
+    in_features = weight.shape[1]
+
+    def forward(hidden_states: torch.Tensor) -> torch.Tensor:
+        x = hidden_states.reshape(-1, in_features).to(weight.dtype)
+        return torch.nn.functional.linear(x, weight, bias)
+
+    patch_embed.forward = forward
+
+
 class QwenEncoder:
     """Qwen3-VL-Embedding-2B. The sampled frames go in as ONE native video input
     (Qwen3-VL's temporal patching), giving one embedding per video. On a 4 GB GPU the
@@ -128,6 +149,7 @@ class QwenEncoder:
         if "device_map" not in kwargs:
             emb.model = emb.model.to(self.device)
         emb.processor = Qwen3VLProcessor.from_pretrained(path, padding_side="right")
+        _conv3d_patch_embed_as_linear(emb.model.model.visual.patch_embed)
         self.emb = emb
 
     @property

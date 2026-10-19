@@ -70,3 +70,25 @@ def test_paired_bootstrap_detects_improvement():
     worse = np.array([0] * 40)
     d = paired_bootstrap_diff(y, worse, y.copy(), macro_f1, n=200)
     assert d["mean"] > 0.4 and d["ci95"][0] > 0 and d["p_b_better"] == 1.0
+
+
+def test_conv3d_patch_embed_as_linear_is_exact():
+    """The Qwen speed fix must give the same output as the original Conv3d."""
+    import torch
+
+    from vclf.models import _conv3d_patch_embed_as_linear
+
+    class PatchEmbed(torch.nn.Module):  # mirrors Qwen3VLVisionPatchEmbed
+        def __init__(self):
+            super().__init__()
+            self.proj = torch.nn.Conv3d(3, 32, kernel_size=(2, 4, 4), stride=(2, 4, 4), bias=True)
+
+        def forward(self, x):
+            return self.proj(x.view(-1, 3, 2, 4, 4)).view(-1, 32)
+
+    torch.manual_seed(0)
+    pe = PatchEmbed()
+    x = torch.randn(50, 3 * 2 * 4 * 4)
+    ref = pe(x)
+    _conv3d_patch_embed_as_linear(pe)
+    assert torch.allclose(pe(x), ref, atol=1e-5)
