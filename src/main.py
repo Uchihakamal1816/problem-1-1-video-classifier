@@ -19,7 +19,7 @@ import yaml  # noqa: E402
 
 from vclf.data import available, load_videomme  # noqa: E402
 from vclf.embed import embed_videos, load_cached  # noqa: E402
-from vclf.evaluate import pool_frames, probe_cv, report, zero_shot  # noqa: E402
+from vclf.evaluate import macro_f1, paired_bootstrap_diff, pool_frames, probe_cv, report, tip_adapter_cv, zero_shot  # noqa: E402
 from vclf.models import REGISTRY  # noqa: E402
 
 
@@ -67,6 +67,9 @@ def cmd_eval(args) -> None:
         names, C = enc.class_embeddings(cfg["classes"])
         zs = np.array(names)[zero_shot(X, C)]
         pr = probe_cv(X, y)
+        y_idx = np.array([names.index(v) for v in y])
+        tip_idx, chosen = tip_adapter_cv(X, y_idx, C)
+        tip = np.array(names)[tip_idx]
         labels = sorted(set(y))
 
         dec = np.array([float(r["decode_ms"]) for r in rows])
@@ -75,6 +78,8 @@ def cmd_eval(args) -> None:
             "image_params_m": round(enc.image_params_m, 1),
             "zero_shot": report(y, zs, labels),
             "linear_probe_cv": report(y, pr, labels),
+            "tip_adapter_cv": {**report(y, tip, labels), "chosen_alpha_beta": chosen},
+            "tip_minus_zero_shot_macro_f1": paired_bootstrap_diff(y, zs, tip, macro_f1),
             "latency_ms": {
                 "decode_p50": float(np.median(dec)), "decode_p95": float(np.percentile(dec, 95)),
                 "encode_p50": float(np.median(encm)), "encode_p95": float(np.percentile(encm, 95)),
@@ -90,12 +95,16 @@ def cmd_eval(args) -> None:
 
 
 def _print_table(summary: dict) -> None:
-    hdr = f"{'model':<16}{'params':>8}{'ZS acc':>9}{'ZS F1':>8}{'LP acc':>9}{'LP F1':>8}{'enc ms':>9}{'dec ms':>9}{'n':>5}"
+    hdr = (f"{'model':<16}{'params':>8}{'ZS acc':>8}{'ZS F1':>7}{'LP acc':>8}{'LP F1':>7}"
+           f"{'Tip acc':>8}{'Tip F1':>7}{'dF1 [95% CI]':>22}{'enc ms':>8}{'dec ms':>8}{'n':>4}")
     print(hdr + "\n" + "-" * len(hdr))
     for m, s in summary.items():
-        z, p, lat = s["zero_shot"], s["linear_probe_cv"], s["latency_ms"]
-        print(f"{m:<16}{s['image_params_m']:>7.1f}M{z['accuracy']:>9.3f}{z['macro_f1']:>8.3f}"
-              f"{p['accuracy']:>9.3f}{p['macro_f1']:>8.3f}{lat['encode_p50']:>9.1f}{lat['decode_p50']:>9.0f}{z['n']:>5}")
+        z, p, t, lat = s["zero_shot"], s["linear_probe_cv"], s["tip_adapter_cv"], s["latency_ms"]
+        d = s["tip_minus_zero_shot_macro_f1"]
+        dtxt = f"{d['mean']:+.3f} [{d['ci95'][0]:+.2f},{d['ci95'][1]:+.2f}]"
+        print(f"{m:<16}{s['image_params_m']:>7.1f}M{z['accuracy']:>8.3f}{z['macro_f1']:>7.3f}"
+              f"{p['accuracy']:>8.3f}{p['macro_f1']:>7.3f}{t['accuracy']:>8.3f}{t['macro_f1']:>7.3f}{dtxt:>22}"
+              f"{lat['encode_p50']:>8.1f}{lat['decode_p50']:>8.0f}{z['n']:>4}")
 
 
 def cmd_sheets(args) -> None:

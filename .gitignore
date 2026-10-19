@@ -9,3 +9,5 @@ data/
 results/cache/
 .venv/
 results/*.log
+results/run_queue.sh
+results/preview/
