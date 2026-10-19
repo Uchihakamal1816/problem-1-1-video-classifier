@@ -21,4 +21,4 @@ run_commands:
 test_commands:
   - "python -m pytest -q tests"
 
-notes: "Needs ffmpeg on PATH for the tests (synthetic clips). GPU optional but recommended (fp16, ~1.5 GB VRAM peak); CPU works, slower. Dataset download is 11.2 GB; embed step is resumable (cached per video/model)."
+notes: "Needs ffmpeg on PATH for the tests (synthetic clips). GPU optional but recommended (fp16, ~1.5 GB VRAM peak); CPU works, slower. Dataset download is 11.2 GB (retries on network errors, verifies SHA-256); model weights ~3.5 GB on first run. After downloads, all run_commands take ~5 min on an RTX 2050 (4 GB). embed is resumable (cached per video/model)."
