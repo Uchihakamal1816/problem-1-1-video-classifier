@@ -20,14 +20,15 @@ import yaml  # noqa: E402
 from vclf.data import available, load_videomme  # noqa: E402
 from vclf.embed import embed_videos, load_cached  # noqa: E402
 from vclf.evaluate import macro_f1, paired_bootstrap_diff, pool_frames, probe_cv, report, tip_adapter_cv, zero_shot  # noqa: E402
-from vclf.models import REGISTRY  # noqa: E402
+from vclf.models import ALL_MODELS, REGISTRY  # noqa: E402
 
 
 def _models(arg: str) -> list[str]:
-    names = list(REGISTRY) if arg == "all" else arg.split(",")
-    unknown = [m for m in names if m not in REGISTRY]
+    # "all" = the five lightweight encoders benchmarked by default; larger ones by name
+    names = [m for m in REGISTRY if m != "pe-core-l14"] if arg == "all" else arg.split(",")
+    unknown = [m for m in names if m not in ALL_MODELS]
     if unknown:
-        sys.exit(f"unknown model(s) {unknown}; choose from {list(REGISTRY)}")
+        sys.exit(f"unknown model(s) {unknown}; choose from {ALL_MODELS}")
     return names
 
 
@@ -39,17 +40,17 @@ def _items(args):
 
 
 def cmd_embed(args) -> None:
-    from vclf.models import Encoder
+    from vclf.models import load_encoder
 
     items = _items(args)
-    encs = [Encoder.load(m, device=args.device, fp16=not args.fp32) for m in _models(args.models)]
+    encs = [load_encoder(m, device=args.device, fp16=not args.fp32) for m in _models(args.models)]
     for e in encs:
         print(f"loaded {e.name}: image tower {e.image_params_m:.1f}M params")
     embed_videos(items, encs, Path(args.cache), args.frames, args.mode)
 
 
 def cmd_eval(args) -> None:
-    from vclf.models import Encoder
+    from vclf.models import load_encoder
 
     cfg = yaml.safe_load(Path(args.prompts).read_text())
     target, drop = cfg["target"], set(cfg.get("drop", []))
@@ -63,7 +64,7 @@ def cmd_eval(args) -> None:
         X = np.stack([pool_frames(r["frame_emb"]) for r in rows])
         y = np.array([it.labels[target] for it in kept])
 
-        enc = Encoder.load(m, device=args.device, fp16=not args.fp32)
+        enc = load_encoder(m, device=args.device, fp16=not args.fp32)
         names, C = enc.class_embeddings(cfg["classes"])
         zs = np.array(names)[zero_shot(X, C)]
         pr = probe_cv(X, y)
@@ -136,7 +137,7 @@ def cmd_cascade(args) -> None:
     """Compare Method 1 (frozen CLIP frames, zero-shot / probe) against
     Method 2 (multimodal late fusion + confidence cascade)."""
     from vclf.cascade import oof_stage_probs, pareto, run_cascade, single
-    from vclf.models import Encoder
+    from vclf.models import load_encoder
 
     cfg = yaml.safe_load(Path(args.prompts).read_text())
     target, drop = cfg["target"], set(cfg.get("drop", []))
@@ -149,7 +150,7 @@ def cmd_cascade(args) -> None:
     za = [np.load(cache / "meta" / f"{it.video_id}.npz") for it in kept]
     zc = [np.load(cache / "s3d" / f"{it.video_id}.npz") for it in kept]
 
-    enc = Encoder.load(args.clip_model, device=args.device)
+    enc = load_encoder(args.clip_model, device=args.device)
     names, C = enc.class_embeddings(cfg["classes"])
     y = np.array([names.index(it.labels[target]) for it in kept])
     XA = np.stack([z["x"] for z in za])
@@ -240,10 +241,10 @@ def cmd_sheets(args) -> None:
 
 def cmd_predict(args) -> None:
     from vclf.frames import sample_frames
-    from vclf.models import Encoder
+    from vclf.models import load_encoder
 
     cfg = yaml.safe_load(Path(args.prompts).read_text())
-    enc = Encoder.load(args.model, device=args.device, fp16=not args.fp32)
+    enc = load_encoder(args.model, device=args.device, fp16=not args.fp32)
     names, C = enc.class_embeddings(cfg["classes"])
     for v in args.videos:
         s = sample_frames(v, n=args.frames, mode=args.mode)
@@ -283,7 +284,7 @@ def main() -> None:
     p.set_defaults(fn=cmd_features)
 
     p = sub.add_parser("cascade", help="compare Method 1 (CLIP) vs Method 2 (multimodal cascade)")
-    p.add_argument("--clip-model", default="pe-core-b16", choices=list(REGISTRY))
+    p.add_argument("--clip-model", default="pe-core-b16", choices=ALL_MODELS)
     p.add_argument("--prompts", default="configs/domain_prompts.yaml")
     p.add_argument("--out", default="results")
     p.add_argument("--repeats", type=int, default=5)
@@ -298,7 +299,7 @@ def main() -> None:
 
     p = sub.add_parser("predict", help="classify video files (zero-shot)")
     p.add_argument("videos", nargs="+")
-    p.add_argument("--model", default="pe-core-b16", choices=list(REGISTRY))
+    p.add_argument("--model", default="pe-core-b16", choices=ALL_MODELS)
     p.add_argument("--prompts", default="configs/domain_prompts.yaml")
     frame_args(p)
     p.set_defaults(fn=cmd_predict)

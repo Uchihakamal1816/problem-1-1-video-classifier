@@ -16,6 +16,7 @@ REGISTRY: dict[str, tuple[str, str]] = {
     "mobileclip2-b": ("MobileCLIP2-B", "dfndr2b"),
     "siglip2-b16": ("ViT-B-16-SigLIP2", "webli"),
     "pe-core-b16": ("PE-Core-B-16", "meta"),
+    "pe-core-l14": ("PE-Core-L-14-336", "meta"),
 }
 
 
@@ -89,3 +90,72 @@ class Encoder:
             vecs.append(e / np.linalg.norm(e))
             names.append(cls_name)
         return names, np.stack(vecs)
+
+
+# ----- Qwen3-VL-Embedding (video-native multimodal embedder) -----------------------
+
+QWEN_MODELS = {"qwen3vl-emb-2b": "Qwen/Qwen3-VL-Embedding-2B"}
+
+# Instruction-aware model: the video side gets a task instruction, class texts the default.
+QWEN_VIDEO_INSTRUCTION = "Represent this video for identifying what type of video it is."
+
+
+class QwenEncoder:
+    """Qwen3-VL-Embedding-2B. The sampled frames go in as ONE native video input
+    (Qwen3-VL's temporal patching), giving one embedding per video. On a 4 GB GPU the
+    language model is loaded in 8-bit (bitsandbytes) with the vision tower kept in fp16."""
+
+    def __init__(self, name: str, device: str | None = None, quantize: str = "8bit"):
+        from transformers import BitsAndBytesConfig
+
+        from .third_party.qwen3_vl_embedding import Qwen3VLEmbedder, Qwen3VLForEmbedding, Qwen3VLProcessor
+
+        self.name = name
+        self.device = device or _default_device()
+        path = QWEN_MODELS[name]
+        kwargs: dict = {"dtype": torch.float16}
+        if self.device.startswith("cuda") and quantize == "8bit":
+            kwargs["quantization_config"] = BitsAndBytesConfig(load_in_8bit=True, llm_int8_skip_modules=["visual", "lm_head"])
+            kwargs["device_map"] = {"": 0}
+        elif not self.device.startswith("cuda"):
+            kwargs["dtype"] = torch.float32
+        # Reuse the reference embedder's formatting/pooling, but load the model ourselves
+        # (the reference __init__ does .to(device), which breaks quantised weights).
+        emb = Qwen3VLEmbedder.__new__(Qwen3VLEmbedder)
+        emb.max_length, emb.min_pixels, emb.max_pixels = 8192, 4 * 32 * 32, 1800 * 32 * 32
+        emb.total_pixels, emb.fps, emb.default_instruction = 10 * 768 * 32 * 32, 1, "Represent the user's input."
+        emb.model = Qwen3VLForEmbedding.from_pretrained(path, **kwargs).eval()
+        if "device_map" not in kwargs:
+            emb.model = emb.model.to(self.device)
+        emb.processor = Qwen3VLProcessor.from_pretrained(path, padding_side="right")
+        self.emb = emb
+
+    @property
+    def image_params_m(self) -> float:
+        return sum(p.numel() for p in self.emb.model.parameters()) / 1e6
+
+    @torch.inference_mode()
+    def encode_images(self, images: list[Image.Image]) -> tuple[np.ndarray, float]:
+        """All frames -> one video embedding, shape (1, d)."""
+        t0 = time.perf_counter()
+        n = len(images)
+        frames = images if n % 2 == 0 else images + [images[-1]]  # temporal patch size is 2
+        self.emb.num_frames = self.emb.max_frames = len(frames)
+        out = self.emb.process([{"video": frames, "instruction": QWEN_VIDEO_INSTRUCTION}])
+        _sync(self.device)
+        return out.float().cpu().numpy(), (time.perf_counter() - t0) * 1e3
+
+    @torch.inference_mode()
+    def encode_texts(self, texts: list[str]) -> np.ndarray:
+        return self.emb.process([{"text": t} for t in texts]).float().cpu().numpy()
+
+    class_embeddings = Encoder.class_embeddings
+
+
+def load_encoder(name: str, device: str | None = None, fp16: bool = True):
+    if name in QWEN_MODELS:
+        return QwenEncoder(name, device=device)
+    return Encoder.load(name, device=device, fp16=fp16)
+
+
+ALL_MODELS = list(REGISTRY) + list(QWEN_MODELS)
