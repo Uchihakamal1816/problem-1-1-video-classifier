@@ -19,6 +19,18 @@ REGISTRY: dict[str, tuple[str, str]] = {
 }
 
 
+def _default_device() -> str:
+    """cuda only if we can actually allocate on it (is_available() can be True
+    while the driver is in a broken state, e.g. after laptop suspend)."""
+    if torch.cuda.is_available():
+        try:
+            torch.ones(1, device="cuda")
+            return "cuda"
+        except Exception:
+            pass
+    return "cpu"
+
+
 def _sync(device: str) -> None:
     if device.startswith("cuda"):
         torch.cuda.synchronize()
@@ -38,17 +50,14 @@ class Encoder:
         import open_clip
 
         arch, tag = REGISTRY[name]
-        device = device or ("cuda" if torch.cuda.is_available() else "cpu")
+        device = device or _default_device()
         dtype = torch.float16 if (fp16 and device.startswith("cuda")) else torch.float32
         model, _, preprocess = open_clip.create_model_and_transforms(arch, pretrained=tag)
         # MobileCLIP-family models have a reparameterisable trunk (train-time branches
-        # fused into single convs for inference).
-        try:
-            from open_clip.model import reparameterize_model  # type: ignore
+        # fused into single convs for inference). No-op for plain ViTs.
+        from timm.utils import reparameterize_model
 
-            model = reparameterize_model(model.eval())
-        except Exception:
-            pass
+        model = reparameterize_model(model.eval())
         model = model.to(device=device, dtype=dtype).eval()
         return cls(name, model, preprocess, open_clip.get_tokenizer(arch), device, dtype)
 

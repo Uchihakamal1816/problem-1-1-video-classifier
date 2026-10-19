@@ -42,7 +42,7 @@ def cmd_embed(args) -> None:
     from vclf.models import Encoder
 
     items = _items(args)
-    encs = [Encoder.load(m, fp16=not args.fp32) for m in _models(args.models)]
+    encs = [Encoder.load(m, device=args.device, fp16=not args.fp32) for m in _models(args.models)]
     for e in encs:
         print(f"loaded {e.name}: image tower {e.image_params_m:.1f}M params")
     embed_videos(items, encs, Path(args.cache), args.frames, args.mode)
@@ -63,7 +63,7 @@ def cmd_eval(args) -> None:
         X = np.stack([pool_frames(r["frame_emb"]) for r in rows])
         y = np.array([it.labels[target] for it in kept])
 
-        enc = Encoder.load(m, fp16=not args.fp32)
+        enc = Encoder.load(m, device=args.device, fp16=not args.fp32)
         names, C = enc.class_embeddings(cfg["classes"])
         zs = np.array(names)[zero_shot(X, C)]
         pr = probe_cv(X, y)
@@ -115,7 +115,7 @@ def cmd_predict(args) -> None:
     from vclf.models import Encoder
 
     cfg = yaml.safe_load(Path(args.prompts).read_text())
-    enc = Encoder.load(args.model, fp16=not args.fp32)
+    enc = Encoder.load(args.model, device=args.device, fp16=not args.fp32)
     names, C = enc.class_embeddings(cfg["classes"])
     for v in args.videos:
         s = sample_frames(v, n=args.frames, mode=args.mode)
@@ -131,6 +131,7 @@ def main() -> None:
     ap.add_argument("--cache", default="results/cache")
     ap.add_argument("--labels-csv", default=None, help="optional CSV video_id,<label cols> (e.g. hand labels)")
     ap.add_argument("--fp32", action="store_true", help="disable fp16 on GPU")
+    ap.add_argument("--device", default=None, help="cuda / cpu (default: cuda if usable)")
     sub = ap.add_subparsers(dest="cmd", required=True)
 
     def frame_args(p):
