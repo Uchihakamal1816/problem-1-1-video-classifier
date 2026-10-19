@@ -67,9 +67,6 @@ def cmd_eval(args) -> None:
         names, C = enc.class_embeddings(cfg["classes"])
         zs = np.array(names)[zero_shot(X, C)]
         pr = probe_cv(X, y)
-        y_idx = np.array([names.index(v) for v in y])
-        tip_idx, chosen = tip_adapter_cv(X, y_idx, C)
-        tip = np.array(names)[tip_idx]
         labels = sorted(set(y))
 
         dec = np.array([float(r["decode_ms"]) for r in rows])
@@ -78,13 +75,17 @@ def cmd_eval(args) -> None:
             "image_params_m": round(enc.image_params_m, 1),
             "zero_shot": report(y, zs, labels),
             "linear_probe_cv": report(y, pr, labels),
-            "tip_adapter_cv": {**report(y, tip, labels), "chosen_alpha_beta": chosen},
-            "tip_minus_zero_shot_macro_f1": paired_bootstrap_diff(y, zs, tip, macro_f1),
             "latency_ms": {
                 "decode_p50": float(np.median(dec)), "decode_p95": float(np.percentile(dec, 95)),
                 "encode_p50": float(np.median(encm)), "encode_p95": float(np.percentile(encm, 95)),
             },
         }
+        if args.tip:  # optional add-on (Claude's): zero-shot + few-shot Tip-Adapter fusion
+            y_idx = np.array([names.index(v) for v in y])
+            tip_idx, chosen = tip_adapter_cv(X, y_idx, C)
+            tip = np.array(names)[tip_idx]
+            summary[m]["tip_adapter_cv"] = {**report(y, tip, labels), "chosen_alpha_beta": chosen}
+            summary[m]["tip_minus_zero_shot_macro_f1"] = paired_bootstrap_diff(y, zs, tip, macro_f1)
         del enc
 
     out = Path(args.out) / target / f"n{args.frames}_{args.mode}.json"
@@ -95,16 +96,18 @@ def cmd_eval(args) -> None:
 
 
 def _print_table(summary: dict) -> None:
-    hdr = (f"{'model':<16}{'params':>8}{'ZS acc':>8}{'ZS F1':>7}{'LP acc':>8}{'LP F1':>7}"
-           f"{'Tip acc':>8}{'Tip F1':>7}{'dF1 [95% CI]':>22}{'enc ms':>8}{'dec ms':>8}{'n':>4}")
+    hdr = (f"{'model':<16}{'params':>8}{'ZS acc':>8}{'ZS F1':>7}{'ZS F1 95% CI':>15}{'LP acc':>8}{'LP F1':>7}"
+           f"{'enc ms':>8}{'dec ms':>8}{'n':>4}")
     print(hdr + "\n" + "-" * len(hdr))
     for m, s in summary.items():
-        z, p, t, lat = s["zero_shot"], s["linear_probe_cv"], s["tip_adapter_cv"], s["latency_ms"]
-        d = s["tip_minus_zero_shot_macro_f1"]
-        dtxt = f"{d['mean']:+.3f} [{d['ci95'][0]:+.2f},{d['ci95'][1]:+.2f}]"
-        print(f"{m:<16}{s['image_params_m']:>7.1f}M{z['accuracy']:>8.3f}{z['macro_f1']:>7.3f}"
-              f"{p['accuracy']:>8.3f}{p['macro_f1']:>7.3f}{t['accuracy']:>8.3f}{t['macro_f1']:>7.3f}{dtxt:>22}"
-              f"{lat['encode_p50']:>8.1f}{lat['decode_p50']:>8.0f}{z['n']:>4}")
+        z, p, lat = s["zero_shot"], s["linear_probe_cv"], s["latency_ms"]
+        ci = f"[{z['macro_f1_ci95'][0]:.2f},{z['macro_f1_ci95'][1]:.2f}]"
+        print(f"{m:<16}{s['image_params_m']:>7.1f}M{z['accuracy']:>8.3f}{z['macro_f1']:>7.3f}{ci:>15}"
+              f"{p['accuracy']:>8.3f}{p['macro_f1']:>7.3f}{lat['encode_p50']:>8.1f}{lat['decode_p50']:>8.0f}{z['n']:>4}")
+        if "tip_adapter_cv" in s:
+            t, d = s["tip_adapter_cv"], s["tip_minus_zero_shot_macro_f1"]
+            print(f"{'  +Tip (add-on)':<24}{t['accuracy']:>8.3f}{t['macro_f1']:>7.3f}"
+                  f"   dF1 vs ZS {d['mean']:+.3f} [{d['ci95'][0]:+.2f},{d['ci95'][1]:+.2f}]")
 
 
 def cmd_features(args) -> None:
@@ -272,6 +275,7 @@ def main() -> None:
     p.add_argument("--models", default="all")
     p.add_argument("--prompts", default="configs/domain_prompts.yaml")
     p.add_argument("--out", default="results")
+    p.add_argument("--tip", action="store_true", help="also run the Tip-Adapter add-on (not part of the main method)")
     frame_args(p)
     p.set_defaults(fn=cmd_eval)
 
