@@ -13,3 +13,4 @@ results/run_queue.sh
 results/preview/
 results/run_big.sh
 results/big_queue.log
+results/cache_qwen_*/

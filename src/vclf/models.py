@@ -124,7 +124,7 @@ def _conv3d_patch_embed_as_linear(patch_embed: torch.nn.Module) -> None:
 class QwenEncoder:
     """Qwen3-VL-Embedding-2B. The sampled frames go in as ONE native video input
     (Qwen3-VL's temporal patching), giving one embedding per video. On a 4 GB GPU the
-    language model is loaded in 8-bit (bitsandbytes) with the vision tower kept in fp16."""
+    language model is loaded in 8-bit (bitsandbytes) with the vision tower kept in bf16."""
 
     def __init__(self, name: str, device: str | None = None, quantize: str = "8bit"):
         from transformers import BitsAndBytesConfig
@@ -134,7 +134,9 @@ class QwenEncoder:
         self.name = name
         self.device = device or _default_device()
         path = QWEN_MODELS[name]
-        kwargs: dict = {"dtype": torch.float16}
+        # bf16 is the model's training dtype; fall back to fp16 on GPUs without bf16.
+        half = torch.bfloat16 if (self.device.startswith("cuda") and torch.cuda.is_bf16_supported()) else torch.float16
+        kwargs: dict = {"dtype": half}
         if self.device.startswith("cuda") and quantize == "8bit":
             kwargs["quantization_config"] = BitsAndBytesConfig(load_in_8bit=True, llm_int8_skip_modules=["model.visual", "lm_head"])  # prefix match in transformers>=5
             kwargs["device_map"] = {"": 0}
