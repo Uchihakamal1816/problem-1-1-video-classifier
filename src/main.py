@@ -168,15 +168,19 @@ def cmd_cascade(args) -> None:
     }
 
     # ---- Method 2 (Claude's): late fusion + cascade --------------------------------
-    P = oof_stage_probs(XA, XB, XC, y, C, repeats=args.repeats)
+    P = oof_stage_probs(XA, XB, XC, y, C, repeats=args.repeats, b_head=args.b_head)
     m2_single = {
         "A_packets_only": {**single(P.A, y), "cost_ms": cost["A"]},
-        "B_clip_tip_only": {**single(P.B, y), "cost_ms": cost["B"]},
+        f"B_clip_{args.b_head}_only": {**single(P.B, y), "cost_ms": cost["B"]},
         "C_s3d_only": {**single(P.C, y), "cost_ms": cost["C"]},
     }
     grid = [0.0, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 0.95, 1.01]
     points = [run_cascade(P, y, cost, t1, t2) for t1 in grid for t2 in grid]
     full = run_cascade(P, y, cost, 1.01, 1.01)
+    import collections
+
+    weighted = {**single(P.W, y), "cost_ms": cost["A"] + cost["B"] + cost["C"],
+                "chosen_wA_wC": collections.Counter(map(str, P.weights)).most_common()}
     front = pareto(points)
 
     # Paired test on the same videos: Method 1 zero-shot vs Method 2 full fusion
@@ -185,16 +189,20 @@ def cmd_cascade(args) -> None:
 
     fused = np.mean([fuse(P.A[r], P.B[r], P.C[r]) for r in range(P.A.shape[0])], axis=0).argmax(1)
     tip_only = P.B.mean(0).argmax(1)
+    wfused = P.W.mean(0).argmax(1)
     paired = {
         "fusion_ABC_minus_zero_shot": paired_bootstrap_diff(y, zs, fused, macro_f1),
-        "clip_tip_minus_zero_shot": paired_bootstrap_diff(y, zs, tip_only, macro_f1),
-        "fusion_ABC_minus_clip_tip": paired_bootstrap_diff(y, tip_only, fused, macro_f1),
+        f"clip_{args.b_head}_minus_zero_shot": paired_bootstrap_diff(y, zs, tip_only, macro_f1),
+        f"fusion_ABC_minus_clip_{args.b_head}": paired_bootstrap_diff(y, tip_only, fused, macro_f1),
+        "weighted_fusion_minus_zero_shot": paired_bootstrap_diff(y, zs, wfused, macro_f1),
+        "weighted_fusion_minus_linear_probe": paired_bootstrap_diff(y, lp, wfused, macro_f1),
     }
 
     out = Path(args.out) / "method_comparison.json"
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps({"n": int(len(y)), "clip_model": args.clip_model, "stage_cost_ms": cost,
-                               "method1_yours": m1, "method2_claude_cascade": {**m2_single, "full_fusion_ABC": full, "pareto": front},
+                               "method1_yours": m1, "method2_claude_cascade": {**m2_single, "full_fusion_ABC": full, "weighted_fusion_ABC": weighted, "pareto": front},
+                               "b_head": args.b_head,
                                "paired_macro_f1_diff": paired}, indent=2))
 
     print("\n=== METHOD 1 (yours): sparse frames -> frozen CLIP ===")
@@ -204,6 +212,7 @@ def cmd_cascade(args) -> None:
     for k, v in m2_single.items():
         print(f"  {k:<28} macroF1 {v['macro_f1']:.3f}±{v['macro_f1_sd']:.3f}  acc {v['accuracy']:.3f}  cost {v['cost_ms']:.0f} ms")
     print(f"  {'full fusion A+B+C':<28} macroF1 {full['macro_f1']:.3f}±{full['macro_f1_sd']:.3f}  acc {full['accuracy']:.3f}  cost {full['mean_cost_ms']:.0f} ms")
+    print(f"  {'weighted fusion A+B+C':<28} macroF1 {weighted['macro_f1']:.3f}±{weighted['macro_f1_sd']:.3f}  acc {weighted['accuracy']:.3f}  cost {weighted['cost_ms']:.0f} ms  weights(wA,wC) {weighted['chosen_wA_wC'][:3]}")
     print("  cascade Pareto front (tau1, tau2 -> exit fractions A/B/C):")
     for p in front:
         print(f"    tau=({p['tau1']:.2f},{p['tau2']:.2f})  macroF1 {p['macro_f1']:.3f}  acc {p['accuracy']:.3f}  cost {p['mean_cost_ms']:.0f} ms  exits {p['exit_frac']}")
@@ -274,6 +283,7 @@ def main() -> None:
     p.add_argument("--prompts", default="configs/domain_prompts.yaml")
     p.add_argument("--out", default="results")
     p.add_argument("--repeats", type=int, default=5)
+    p.add_argument("--b-head", choices=["tip", "probe"], default="tip", help="stage-B head on CLIP features")
     frame_args(p)
     p.set_defaults(fn=cmd_cascade)
 

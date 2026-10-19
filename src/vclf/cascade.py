@@ -63,7 +63,7 @@ def _lr_stage(Xtr, ytr, Xte, K, seed, C=0.5):
     for itr, ite in _inner_folds(ytr, seed):
         oof[ite] = logits(fit(Xtr[itr], ytr[itr]), Xtr[ite])
     T = fit_temperature(oof, ytr)
-    return softmax(logits(fit(Xtr, ytr), Xte) / T)
+    return softmax(logits(fit(Xtr, ytr), Xte) / T), softmax(oof / T)
 
 
 def _tip_stage(Xtr, ytr, Xte, class_emb, seed):
@@ -78,7 +78,7 @@ def _tip_stage(Xtr, ytr, Xte, class_emb, seed):
             if s > best_s + 1e-9:
                 best, best_s, best_oof = (a, b), s, oof
     T = fit_temperature(best_oof, ytr)
-    return softmax(tip_logits(Xte, Xtr, ytr, class_emb, *best) / T)
+    return softmax(tip_logits(Xte, Xtr, ytr, class_emb, *best) / T), softmax(best_oof / T)
 
 
 # ----- out-of-fold probabilities for all stages -----------------------------------
@@ -88,28 +88,57 @@ class StageProbs:
     A: np.ndarray  # (repeats, N, K)
     B: np.ndarray
     C: np.ndarray
+    W: np.ndarray | None = None  # weighted-fusion probs (repeats, N, K)
+    weights: list | None = None  # chosen (wA, wC) per outer fold; wB fixed at 1
 
 
-def oof_stage_probs(XA, XB, XC, y, class_emb, n_splits=5, repeats=5, seed=0) -> StageProbs:
+# Stage weights for weighted fusion. B (CLIP) is the anchor with weight 1;
+# A and C can be down-weighted or switched off (0) when they only add noise.
+STAGE_WEIGHTS = (0.0, 0.25, 0.5, 1.0)
+
+
+def fuse(*probs: np.ndarray, weights: tuple[float, ...] | None = None) -> np.ndarray:
+    """Product of experts: p ∝ prod_s p_s^w_s (w_s = 1 by default)."""
+    weights = weights or (1.0,) * len(probs)
+    logp = sum(w * np.log(p + 1e-12) for w, p in zip(weights, probs))
+    return softmax(logp)
+
+
+def choose_weights(pa, pb, pc, y) -> tuple[float, float]:
+    """(wA, wC) maximising macro-F1 on *training-fold* OOF probs; ties -> fewer/lighter stages."""
+    best, best_s = (0.0, 0.0), -1.0
+    for wa in STAGE_WEIGHTS:
+        for wc in STAGE_WEIGHTS:
+            s = macro_f1(y, fuse(pa, pb, pc, weights=(wa, 1.0, wc)).argmax(1))
+            if s > best_s + 1e-9:
+                best, best_s = (wa, wc), s
+    return best
+
+
+def oof_stage_probs(XA, XB, XC, y, class_emb, n_splits=5, repeats=5, seed=0, b_head: str = "tip") -> StageProbs:
+    """b_head: "tip" (zero-shot + few-shot Tip-Adapter) or "probe" (logistic regression on CLIP)."""
     K, N = class_emb.shape[0], len(y)
     XB = l2norm(XB)
-    PA, PB, PC = (np.zeros((repeats, N, K)) for _ in range(3))
+    PA, PB, PC, PW = (np.zeros((repeats, N, K)) for _ in range(4))
+    chosen = []
     _, counts = np.unique(y, return_counts=True)
     k = int(max(2, min(n_splits, counts.min())))
     for r in range(repeats):
         for f, (tr, te) in enumerate(StratifiedKFold(n_splits=k, shuffle=True, random_state=seed + r).split(XA, y)):
             s = seed + 1000 * r + f
-            PA[r, te] = _lr_stage(XA[tr], y[tr], XA[te], K, s)
-            PB[r, te] = _tip_stage(XB[tr], y[tr], XB[te], class_emb, s)
-            PC[r, te] = _lr_stage(XC[tr], y[tr], XC[te], K, s)
-    return StageProbs(PA, PB, PC)
+            PA[r, te], ia = _lr_stage(XA[tr], y[tr], XA[te], K, s)
+            if b_head == "tip":
+                PB[r, te], ib = _tip_stage(XB[tr], y[tr], XB[te], class_emb, s)
+            else:
+                PB[r, te], ib = _lr_stage(XB[tr], y[tr], XB[te], K, s)
+            PC[r, te], ic = _lr_stage(XC[tr], y[tr], XC[te], K, s)
+            w = choose_weights(ia, ib, ic, y[tr])
+            chosen.append(w)
+            PW[r, te] = fuse(PA[r, te], PB[r, te], PC[r, te], weights=(w[0], 1.0, w[1]))
+    return StageProbs(PA, PB, PC, PW, chosen)
 
 
 # ----- fusion + cascade ------------------------------------------------------------
-
-def fuse(*probs: np.ndarray) -> np.ndarray:
-    logp = sum(np.log(p + 1e-12) for p in probs)
-    return softmax(logp)
 
 
 def run_cascade(P: StageProbs, y: np.ndarray, cost: dict[str, float], tau1: float, tau2: float, order: str = "ABC") -> dict:

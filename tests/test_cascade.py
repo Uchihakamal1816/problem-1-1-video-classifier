@@ -54,3 +54,28 @@ def test_oof_stage_probs_shapes_and_signal():
     assert np.allclose(P.B.sum(-1), 1)
     assert (P.B[0].argmax(1) == y).mean() > 0.9
     assert (softmax(np.log(P.A[0])).argmax(1) == y).mean() > 0.6
+
+
+def test_choose_weights_switches_off_noise_stage():
+    from vclf.cascade import choose_weights
+
+    rng = np.random.default_rng(0)
+    K, n = 3, 60
+    y = np.repeat(np.arange(K), n // K)
+    good = softmax(4 * np.eye(K)[y] + rng.normal(size=(n, K)))  # informative
+    noise = softmax(6 * rng.normal(size=(n, K)))  # confident but random
+    wa, wc = choose_weights(noise, good, noise, y)
+    assert wa == 0.0 and wc == 0.0
+
+
+def test_weighted_fusion_never_much_worse_than_b():
+    rng = np.random.default_rng(1)
+    K, n = 3, 30
+    y = np.repeat(np.arange(K), n // K)
+    centres = l2norm(rng.normal(size=(K, 16)))
+    XB = centres[y] + 0.2 * rng.normal(size=(n, 16))
+    P = oof_stage_probs(rng.normal(size=(n, 4)), XB, rng.normal(size=(n, 6)), y, centres, repeats=1)
+    acc_b = (P.B[0].argmax(1) == y).mean()
+    acc_w = (P.W[0].argmax(1) == y).mean()
+    assert acc_w >= acc_b - 0.1
+    assert len(P.weights) == 5

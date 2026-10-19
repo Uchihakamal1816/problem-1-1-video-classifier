@@ -43,3 +43,15 @@ Stage A packet/container stats (no decode) -> stage B CLIP+Tip -> stage C S3D mo
 - Stage A alone 0.372 macro-F1, stage C alone 0.528: weak for *topic* labels; early exit at A rarely triggers.
 - Untested: whether motion/packet stages help on chunking-type labels (needs hand labels via `--labels-csv`).
 - Latency: encode ms include CPU preprocessing and were measured in separate runs; treat as rough.
+
+## Method 2 refinement (Claude's): weighted late fusion, CLIP = pe-core-b16
+
+Stage weights (wA, wC) chosen per outer fold on training-fold OOF probs; wB = 1; grid {0, .25, .5, 1}.
+
+| stage-B head | weighted A+B+C macro-F1 | acc | most-chosen (wA, wC) | minus Method 1 ZS [95% CI] | minus Method 1 probe [95% CI] |
+|---|---|---|---|---|---|
+| tip | 0.741 | 0.798 | (0.5, 0.0) | -0.027 [-0.09, +0.02] | -0.051 [-0.16, +0.06] |
+| probe | 0.731 | 0.784 | (0.0, 0.25) | -0.019 [-0.12, +0.08] | -0.043 [-0.15, +0.06] |
+
+- With the Tip head, the S3D motion stage gets weight 0 in all of the 14 folds that make up the top-3 settings: motion adds noise for topic labels.
+- Weighted fusion still does not beat Method 1 (pe-core-b16 zero-shot 0.759 / probe 0.783).
