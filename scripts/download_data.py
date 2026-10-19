@@ -5,10 +5,16 @@ Idempotent: files already present are not re-downloaded.
 """
 import argparse
 import hashlib
+import os
 import sys
+import time
 from pathlib import Path
 
-from huggingface_hub import snapshot_download
+# Fail fast on a dead connection instead of hanging forever; we retry below.
+os.environ.setdefault("HF_HUB_DOWNLOAD_TIMEOUT", "30")
+os.environ.setdefault("HF_HUB_ETAG_TIMEOUT", "30")
+
+from huggingface_hub import snapshot_download  # noqa: E402
 
 REPO_ID = "aintropy-ai/video-mme-sample10"
 
@@ -42,9 +48,20 @@ def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--out", default="data/videomme")
     ap.add_argument("--skip-verify", action="store_true")
+    ap.add_argument("--retries", type=int, default=10)
     args = ap.parse_args()
 
-    root = Path(snapshot_download(REPO_ID, repo_type="dataset", local_dir=args.out))
+    # Partial files are resumed on each retry, so a flaky connection only costs time.
+    for attempt in range(1, args.retries + 1):
+        try:
+            root = Path(snapshot_download(REPO_ID, repo_type="dataset", local_dir=args.out))
+            break
+        except Exception as exc:
+            if attempt == args.retries:
+                raise
+            wait = min(60, 5 * attempt)
+            print(f"download attempt {attempt} failed ({type(exc).__name__}: {exc}); retrying in {wait}s")
+            time.sleep(wait)
     print(f"Downloaded to {root}")
     if args.skip_verify:
         return
