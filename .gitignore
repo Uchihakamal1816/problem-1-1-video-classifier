@@ -8,3 +8,4 @@ node_modules/
 data/
 results/cache/
 .venv/
+results/*.log
