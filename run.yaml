@@ -12,6 +12,9 @@ run_commands:
   - "python src/main.py embed --models all --frames 8"
   # zero-shot + linear-probe benchmark on VideoMME domains; writes results/domain/n8_keyframe.json
   - "python src/main.py eval --models all --frames 8"
+  # METHOD 2: multimodal late fusion + cascade (packet features + CLIP + S3D motion)
+  - "python src/main.py features"
+  - "python src/main.py cascade --clip-model mobileclip2-s2 --out results/comparison/mobileclip2-s2"
 
 test_commands:
   - "python -m pytest -q tests"
