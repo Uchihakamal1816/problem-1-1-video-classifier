@@ -227,6 +227,71 @@ def cmd_cascade(args) -> None:
     print(f"\nwrote {out}")
 
 
+def cmd_probe(args) -> None:
+    """Compare probing strategies on identical folds (nested CV), per model or model combo."""
+    import torch
+    from threadpoolctl import threadpool_limits
+
+    from vclf.evaluate import l2norm
+    from vclf.models import load_encoder
+    from vclf.probes import HEADS, Data, needs, run_heads
+
+    threadpool_limits(args.threads)  # keep the machine responsive during long CV runs
+    torch.set_num_threads(args.threads)
+
+    cfg = yaml.safe_load(Path(args.prompts).read_text())
+    target, drop = cfg["target"], set(cfg.get("drop", []))
+    items = [it for it in _items(args) if it.labels.get(target) and it.labels[target] not in drop]
+    cache: dict[str, tuple] = {}
+
+    def model_data(m):
+        if m not in cache:
+            kept, rows = load_cached(Path(args.cache), m, args.frames, args.mode, items)
+            enc = load_encoder(m, device=args.device)
+            names, C = enc.class_embeddings(cfg["classes"])
+            del enc
+            torch.cuda.empty_cache()
+            ids = [it.video_id for it in kept]
+            X = np.stack([pool_frames(r["frame_emb"]) for r in rows])
+            cache[m] = (ids, names, X, [r["frame_emb"] for r in rows], X @ C.T,
+                        {it.video_id: it.labels[target] for it in kept})
+        return cache[m]
+
+    results = {}
+    for spec in args.models.split(","):
+        parts = [model_data(m) for m in spec.split("+")]
+        common = sorted(set.intersection(*[set(p[0]) for p in parts]))
+        idx = [[p[0].index(v) for v in common] for p in parts]
+        names = parts[0][1]
+        X = l2norm(np.concatenate([l2norm(p[2][ix]) for p, ix in zip(parts, idx)], axis=1))
+        zs = np.mean([p[4][ix] for p, ix in zip(parts, idx)], axis=0)
+        frames = [parts[0][3][i] for i in idx[0]] if len(parts) == 1 else None
+        y = np.array([names.index(parts[0][5][v]) for v in common])
+        d = Data(X=X, y=y, frames=frames, zs_logits=zs)
+        wanted = args.heads.split(",") if args.heads else list(HEADS)
+        heads = [h for h in wanted if needs(h, d)]
+        if "lr_c1" not in heads:
+            heads.insert(0, "lr_c1")  # baseline for the paired comparison
+        print(f"\n>>> {spec}: n={len(y)} dim={X.shape[1]} heads={heads}", flush=True)
+        preds = run_heads(d, heads, repeats=args.repeats, log=lambda m: print(m, flush=True))
+        base = preds["lr_c1"]
+        res = {}
+        for h, pr in preds.items():
+            r = report(y, pr, list(range(len(names))))
+            res[h] = {"accuracy": r["accuracy"], "macro_f1": r["macro_f1"], "macro_f1_ci95": r["macro_f1_ci95"],
+                      "minus_lr_c1": paired_bootstrap_diff(y, base, pr, macro_f1)}
+        results[spec] = res
+        print(f"\n=== {spec}  (n={len(y)}) ===")
+        print(f"  {'head':<12}{'acc':>7}{'macroF1':>9}  {'dF1 vs lr_c1 [95% CI]':<28}{'P(better)':>10}")
+        for h, r in res.items():
+            dd = r["minus_lr_c1"]
+            print(f"  {h:<12}{r['accuracy']:>7.3f}{r['macro_f1']:>9.3f}  {dd['mean']:+.3f} [{dd['ci95'][0]:+.3f}, {dd['ci95'][1]:+.3f}]   {dd['p_b_better']:>8.2f}")
+    out = Path(args.out) / "probes.json"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(json.dumps(results, indent=2))
+    print(f"\nwrote {out}")
+
+
 def cmd_sheets(args) -> None:
     from vclf.frames import contact_sheet, sample_frames
 
@@ -291,6 +356,16 @@ def main() -> None:
     p.add_argument("--b-head", choices=["tip", "probe"], default="tip", help="stage-B head on CLIP features")
     frame_args(p)
     p.set_defaults(fn=cmd_cascade)
+
+    p = sub.add_parser("probe", help="compare probing strategies (nested CV, same folds)")
+    p.add_argument("--models", default="pe-core-b16", help="comma list; join encoders with + to concatenate")
+    p.add_argument("--prompts", default="configs/domain_prompts.yaml")
+    p.add_argument("--out", default="results/probes")
+    p.add_argument("--repeats", type=int, default=5)
+    p.add_argument("--heads", default=None, help="comma list of heads (default: all applicable)")
+    p.add_argument("--threads", type=int, default=4, help="CPU threads for BLAS/torch")
+    frame_args(p)
+    p.set_defaults(fn=cmd_probe)
 
     p = sub.add_parser("sheets", help="contact sheets for manual labelling")
     p.add_argument("--out", default="results/sheets")
