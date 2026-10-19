@@ -115,7 +115,7 @@ class QwenEncoder:
         path = QWEN_MODELS[name]
         kwargs: dict = {"dtype": torch.float16}
         if self.device.startswith("cuda") and quantize == "8bit":
-            kwargs["quantization_config"] = BitsAndBytesConfig(load_in_8bit=True, llm_int8_skip_modules=["visual", "lm_head"])
+            kwargs["quantization_config"] = BitsAndBytesConfig(load_in_8bit=True, llm_int8_skip_modules=["model.visual", "lm_head"])  # prefix match in transformers>=5
             kwargs["device_map"] = {"": 0}
         elif not self.device.startswith("cuda"):
             kwargs["dtype"] = torch.float32
