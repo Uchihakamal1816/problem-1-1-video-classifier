@@ -1,0 +1,77 @@
+{
+  "performance_stage": {
+    "videos": 6,
+    "chunks": 317,
+    "chunks_per_video": 52.8,
+    "median_chunk_s": 29.8,
+    "forced_cut_share": 0.473,
+    "fallback_videos": 0,
+    "cut_in_speech": 0.344,
+    "same_length_fixed_cut_in_speech": 0.361,
+    "speech_ratio_mean": 0.374,
+    "speech_ratio_min_max": [
+      0.011,
+      0.664
+    ]
+  },
+  "film_ad_animation": {
+    "videos": 16,
+    "chunks": 408,
+    "chunks_per_video": 25.5,
+    "median_chunk_s": 23.0,
+    "forced_cut_share": 0.23,
+    "fallback_videos": 0,
+    "cut_in_speech": 0.376,
+    "same_length_fixed_cut_in_speech": 0.271,
+    "speech_ratio_mean": 0.316,
+    "speech_ratio_min_max": [
+      0.0,
+      0.844
+    ]
+  },
+  "speech_led": {
+    "videos": 39,
+    "chunks": 977,
+    "chunks_per_video": 25.1,
+    "median_chunk_s": 41.2,
+    "forced_cut_share": 0.021,
+    "fallback_videos": 3,
+    "cut_in_speech": 0.179,
+    "same_length_fixed_cut_in_speech": 0.657,
+    "speech_ratio_mean": 0.75,
+    "speech_ratio_min_max": [
+      0.0,
+      0.99
+    ]
+  },
+  "egocentric_handheld": {
+    "videos": 10,
+    "chunks": 694,
+    "chunks_per_video": 69.4,
+    "median_chunk_s": 17.0,
+    "forced_cut_share": 0.088,
+    "fallback_videos": 0,
+    "cut_in_speech": 0.406,
+    "same_length_fixed_cut_in_speech": 0.392,
+    "speech_ratio_mean": 0.399,
+    "speech_ratio_min_max": [
+      0.0,
+      0.945
+    ]
+  },
+  "sports_gameplay": {
+    "videos": 19,
+    "chunks": 4320,
+    "chunks_per_video": 227.4,
+    "median_chunk_s": 8.0,
+    "forced_cut_share": 0.0,
+    "fallback_videos": 0,
+    "cut_in_speech": 0.471,
+    "same_length_fixed_cut_in_speech": 0.45,
+    "speech_ratio_mean": 0.446,
+    "speech_ratio_min_max": [
+      0.0,
+      0.908
+    ]
+  }
+}

@@ -157,9 +157,14 @@ def plan_chunks(
         if speech.speech_ratio < strategy.get("min_speech_ratio", 0.15):
             notes.append(f"auto-VAD: speech ratio {speech.speech_ratio:.2f} below threshold ({speech.detector}); using fallback")
             return plan_chunks(path, strategy["fallback"], speech, wav, embed_fn)._with_note(notes)
-        # pause midpoint, scored by pause length (capped); a visual cut inside a pause adds to it
-        cands = [((a + b) / 2, min(b - a, 3.0), "pause") for a, b in speech.pauses(strategy.get("min_pause", 0.5))] + visual
-        notes.append(f"auto-VAD ({speech.detector}): speech ratio {speech.speech_ratio:.2f}, {len(cands) - len(visual)} usable pauses")
+        # Pauses are the preferred cut: score = pause length (capped at 3 s), +1 if a visual cut sits on it.
+        # A visual cut away from any pause is a last resort (scored below the shortest pause), so we do not cut mid-sentence.
+        pauses = speech.pauses(strategy.get("min_pause", 0.5))
+        vis_t = np.array([v[0] for v in visual])
+        cands = [((a + b) / 2, min(b - a, 3.0) + (1.0 if len(vis_t) and np.any((vis_t >= a - 1.0) & (vis_t <= b + 1.0)) else 0.0), "pause")
+                 for a, b in pauses]
+        cands += [(v, 0.25 * s, "scene") for v, s, _ in visual]
+        notes.append(f"auto-VAD ({speech.detector}): speech ratio {speech.speech_ratio:.2f}, {len(pauses)} usable pauses")
     elif t == "scene_cuts":
         cands = visual or [(c, s, "scene") for c, s in scene_cuts(path, strategy.get("scene_cut_threshold", 0.4))]
     elif t == "audio_gaps":

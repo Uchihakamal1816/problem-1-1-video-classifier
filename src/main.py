@@ -229,7 +229,7 @@ def cmd_chunk_eval(args) -> None:
 
     cfg = yaml.safe_load(Path(args.chunk_config).read_text())
     lab = {r["video_id"]: r["label"] for r in csv.DictReader(open(args.labels))}
-    items = sorted([it for it in _items(args) if it.video_id in lab], key=lambda it: it.video_id)
+    items = sorted([it for it in _items(args) if it.video_id in lab and (not args.classes or lab[it.video_id] in args.classes)], key=lambda it: it.video_id)
     enc = load_encoder(MODEL, device=args.device) if args.with_encoder else None
     summary = run(items, lab, cfg, Path(args.cache), Path(args.out), _embed_fn_for(enc) if enc else None)
     print(f"{'class':<20}{'videos':>7}{'chunks/vid':>11}{'median s':>9}{'forced':>8}{'fallback':>9}{'cut-in-speech':>14}{'fixed same len':>15}{'speech ratio':>13}")
@@ -333,6 +333,7 @@ def main() -> None:
     p = sub.add_parser("chunk-eval", help="run each class's chunker on the labelled videos; writes results/chunking")
     p.add_argument("--labels", default="labels/chunking_labels_major.csv")
     p.add_argument("--out", default="results/chunking")
+    p.add_argument("--classes", nargs="*", help="only these major classes (default: all)")
     p.add_argument("--with-encoder", action="store_true", help="also run the embedding-drift chunker (loads PE-Core-B)")
     p.set_defaults(fn=cmd_chunk_eval)
 

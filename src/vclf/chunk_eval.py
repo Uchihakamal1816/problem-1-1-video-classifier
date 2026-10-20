@@ -16,12 +16,12 @@ from . import vad
 from .chunking import fixed_windows, plan_chunks
 
 
-def cached_speech(path: str | Path, cache_dir: Path, video_id: str, wav=None) -> vad.SpeechInfo:
+def cached_speech(path: str | Path, cache_dir: Path, video_id: str) -> vad.SpeechInfo:
     f = cache_dir / f"{video_id}.json"
     if f.exists():
         d = json.loads(f.read_text())
         return vad.SpeechInfo(d["duration"], [tuple(s) for s in d["segments"]], d["detector"])
-    info = vad.detect_speech(path, wav)
+    info = vad.detect_speech(path)  # decodes the audio only on a cache miss
     cache_dir.mkdir(parents=True, exist_ok=True)
     f.write_text(json.dumps({"duration": info.duration, "segments": info.segments, "detector": info.detector}))
     return info
@@ -41,12 +41,11 @@ def run(items, labels: dict[str, str], cfg: dict, cache: Path, out_dir: Path, em
     t0 = time.time()
     for k, it in enumerate(items, 1):
         cls = labels[it.video_id]
-        wav = vad.load_audio(it.path)
-        sp = cached_speech(it.path, vad_dir, it.video_id, wav)
+        sp = cached_speech(it.path, vad_dir, it.video_id)
         speech_ratio.setdefault(cls, []).append(sp.speech_ratio)
         strat = cfg["classes"][cls]["strategy"]
         emb_fn = embed_fn_for(it.path) if (embed_fn_for and strat["type"] == "drift") else None
-        plan = plan_chunks(it.path, strat, speech=sp, wav=wav, embed_fn=emb_fn)
+        plan = plan_chunks(it.path, strat, speech=sp, embed_fn=emb_fn)
         for c in plan.chunks:
             rows.append({"video_id": it.video_id, "class": cls, "strategy_used": plan.used, "start": round(c.start, 2),
                          "end": round(c.end, 2), "reason": c.reason, "n_frames": c.n_frames})
