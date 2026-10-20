@@ -14,8 +14,15 @@ run_commands:
   - "python src/main.py eval"
   # two frames + ground truth + predictions per video -> docs/gallery/*.jpg, docs/GALLERY.md
   - "python src/main.py gallery"
+  # 5 major classes (one chunking strategy each): dev score of the prompts, then zero-shot + probe; writes docs/RESULTS_MAJOR.md
+  - "python src/main.py --chunk-config configs/chunking_major.yaml prompt-eval --labels labels/chunking_labels_major.csv --note 'run.yaml reproduction (major, dev)'"
+  - "python src/main.py --chunk-config configs/chunking_major.yaml eval --labels labels/chunking_labels_major.csv --out results/eval_major --results-md docs/RESULTS_MAJOR.md"
+  # per-class chunkers (auto-VAD for speech-led) on the speech-led videos; writes results/chunking_speech
+  - "python src/main.py --chunk-config configs/chunking_major.yaml chunk-eval --classes speech_led --out results/chunking_speech"
   # classify two videos: chunking class, probability and chunking strategy
   - "python src/main.py predict data/videomme/videos/YPaLGP_xr-w.mp4 data/videomme/videos/4qYqPmIO0v0.mp4"
+  # same, with the chunks (class strategy: VAD pauses, shot cuts, windows, ...)
+  - "python src/main.py --chunk-config configs/chunking_major.yaml predict --chunks data/videomme/videos/YPaLGP_xr-w.mp4"
 
 test_commands:
   - "python -m pytest -q tests"
