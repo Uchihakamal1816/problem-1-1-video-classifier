@@ -20,7 +20,7 @@ One human labelled all 90 videos (`labels/human_labels_major.csv`). `python scri
 | Human vs zero-shot prediction, test split | 30 | 0.733 | 0.644 |
 | AI labels vs zero-shot prediction | 90 | 0.844 | 0.787 |
 
-Human and AI labels disagree on 7 of 90 videos: 6 are speech_led vs film_ad_animation or speech_led vs others, and 1 is sports_gameplay vs performance_stage. Of the 7, 2 are in the test split. The human-vs-AI confusion counts are in `scripts/agreement.py` output.
+Human and AI labels disagree on 7 of 90 videos: 5 are speech_led vs film_ad_animation, 1 is egocentric_handheld vs film_ad_animation, and 1 is sports_gameplay vs performance_stage. Of the 7, 2 are in the test split. The human-vs-AI confusion counts are in `scripts/agreement.py` output.
 
 **Caveat:** the labelling sheet showed the AI label and the prediction next to each video, so the human was not blind to them. The 0.893 is an agreement between the two labels, not a blind inter-rater score. A blind second labeller would be needed for that.
 
