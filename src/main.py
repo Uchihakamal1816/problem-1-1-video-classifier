@@ -256,11 +256,18 @@ def cmd_predict(args) -> None:
         print(f"{v}: {top} (best match: {gnames[order[0]]}, p={prob[order[0]]:.2f}); next: "
               + ", ".join(f"{gnames[i]} {prob[i]:.2f}" for i in order[1:3]))
         strat = cfg["classes"][top]["strategy"]
-        print(f"  chunking strategy: {strat['type']} - {strat['description']}")
+        if isinstance(strat, dict):
+            print(f"  chunking strategy: {strat.get('type', '')} - {strat.get('description', '')}")
+        else:
+            print(f"  chunking strategy: {strat}")
         if args.chunks:
-            from vclf.chunking import plan_chunks
+            if not isinstance(strat, dict):
+                major_cfg = yaml.safe_load(Path("configs/chunking_major.yaml").read_text())
+                strat = major_cfg["classes"].get(top, {}).get("strategy")
+            if isinstance(strat, dict):
+                from vclf.chunking import plan_chunks
 
-            _print_chunks(plan_chunks(v, strat, embed_fn=_embed_fn_for(enc)(v)))
+                _print_chunks(plan_chunks(v, strat, embed_fn=_embed_fn_for(enc)(v)))
 
 
 def cmd_sheets(args) -> None:
