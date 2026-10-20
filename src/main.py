@@ -345,6 +345,111 @@ def cmd_annotate(args) -> None:
         print(f"contact sheets in {sheets}")
 
 
+def cmd_teach(args) -> None:
+    """Teacher VLM (Qwen3-VL-4B, 4-bit) labels every video's chunking class. Resumable:
+    videos already in the output CSV are skipped."""
+    import csv
+
+    from vclf.frames import sample_frames
+    from vclf.teacher import Teacher, build_prompt, parse_label
+
+    classes = yaml.safe_load(Path(args.chunk_config).read_text())["classes"]
+    names = list(classes)
+    out = Path(args.out)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    done = set()
+    if out.exists():
+        with out.open() as f:
+            done = {r["video_id"] for r in csv.DictReader(f)}
+    items = [it for it in _items(args) if it.video_id not in done]
+    print(f"{len(done)} already labelled, {len(items)} to go", flush=True)
+    if not items:
+        return
+    teacher, prompt = Teacher(device=args.device), build_prompt(classes)
+    new = not out.exists()
+    with out.open("a", newline="") as f:
+        w = csv.writer(f)
+        if new:
+            w.writerow(["video_id", "label", "reason", "ms"])
+        for i, it in enumerate(items, 1):
+            reply, ms = teacher.label(sample_frames(it.path, n=args.frames, mode=args.mode).frames, prompt)
+            label, reason = parse_label(reply, names)
+            w.writerow([it.video_id, label or "", reason, round(ms)])
+            f.flush()
+            print(f"[{i}/{len(items)}] {it.video_id} -> {label} ({ms:.0f} ms)", flush=True)
+
+
+def cmd_student(args) -> None:
+    """Chunking-class student: frozen frame embedding + side signals, nested-CV comparison."""
+    import csv
+
+    from threadpoolctl import threadpool_limits
+
+    from vclf.evaluate import l2norm
+    from vclf.models import load_encoder
+    from vclf.speech import speech_features
+    from vclf.student import fused_cv
+
+    threadpool_limits(args.threads)
+    classes = yaml.safe_load(Path(args.chunk_config).read_text())["classes"]
+    names = list(classes)
+    with open(args.labels) as f:
+        lab = {r["video_id"]: r["label"] for r in csv.DictReader(f) if r["label"] in names}
+    cache = Path(args.cache)
+    items = [it for it in _items(args) if it.video_id in lab]
+    kept, rows = load_cached(cache, args.clip_model, args.frames, args.mode, items)
+    ids = [it.video_id for it in kept]
+    y = np.array([names.index(lab[v]) for v in ids])
+    X_clip = l2norm(np.stack([pool_frames(r["frame_emb"]) for r in rows]))
+    dur = {v: float(r["duration"]) for v, r in zip(ids, rows)}
+    blocks_all = {
+        "clip": X_clip,
+        "speech": np.stack([speech_features(Path(args.data) / "subtitles" / f"{v}.srt", dur[v]) for v in ids]),
+        "packets": np.stack([np.load(cache / "meta" / f"{v}.npz")["x"] for v in ids]),
+        "motion": np.stack([np.load(cache / "s3d" / f"{v}.npz")["x"] for v in ids]),
+    }
+    cost = {
+        "clip": float(np.median([float(r["decode_ms"]) + float(r["encode_ms"]) for r in rows])),
+        "speech": 1.0,
+        "packets": float(np.median([float(np.load(cache / "meta" / f"{v}.npz")["ms"]) for v in ids])),
+        "motion": float(np.median([float(np.load(cache / "s3d" / f"{v}.npz")["decode_ms"]) + float(np.load(cache / "s3d" / f"{v}.npz")["encode_ms"]) for v in ids])),
+    }
+    print(f"n={len(y)} videos, {len(set(y))} classes present, labels={args.labels}", flush=True)
+
+    enc = load_encoder(args.clip_model, device=args.device)
+    _, C = enc.class_embeddings({c: spec["prompts"] for c, spec in classes.items()})
+    del enc
+    zs = zero_shot(X_clip, C)
+    blocks_all["zs"] = X_clip @ C.T  # learned recalibration of the zero-shot scores
+    cost["zs"] = 0.0
+    results = {"zero_shot_clip": {"pred": zs, "cost_ms": cost["clip"], "weights": None}}
+    for combo in args.sets.split(";"):
+        bl = {b: blocks_all[b] for b in combo.split("+")}
+        pred, chosen = fused_cv(bl, y, len(names), repeats=args.repeats)
+        # zs is derived from the clip embedding, so a zs-anchored model still pays the clip cost
+        results[combo] = {"pred": pred, "cost_ms": sum(cost[b] for b in bl) + (cost["clip"] if "zs" in bl and "clip" not in bl else 0),
+                          "weights": chosen}
+        print(f"  done {combo}", flush=True)
+
+    base = results["clip"]["pred"] if "clip" in results else zs
+    summary = {}
+    print(f"\n{'model':<34}{'acc':>7}{'macroF1':>9}{'  dF1 vs clip [95% CI]':<26}{'ms':>7}  typical weights")
+    for k, v in results.items():
+        r = report(y, v["pred"], list(range(len(names))))
+        d = paired_bootstrap_diff(y, base, v["pred"], macro_f1)
+        w = ""
+        if v["weights"]:
+            import collections
+            w = str(collections.Counter(tuple(sorted(x.items())) for x in v["weights"]).most_common(1)[0][0])
+        summary[k] = {"accuracy": r["accuracy"], "macro_f1": r["macro_f1"], "macro_f1_ci95": r["macro_f1_ci95"],
+                      "minus_clip": d, "cost_ms": v["cost_ms"], "per_class_f1": r["per_class_f1"]}
+        print(f"{k:<34}{r['accuracy']:>7.3f}{r['macro_f1']:>9.3f}  {d['mean']:+.3f} [{d['ci95'][0]:+.2f},{d['ci95'][1]:+.2f}]   {v['cost_ms']:>6.0f}  {w}")
+    out = Path(args.out)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(json.dumps({"labels": args.labels, "n": int(len(y)), "classes": names, "results": summary}, indent=2))
+    print(f"\nwrote {out}")
+
+
 def cmd_sheets(args) -> None:
     from vclf.frames import contact_sheet, sample_frames
 
@@ -430,6 +535,23 @@ def main() -> None:
     p.add_argument("--validate", action="store_true", help="score final_label column of the draft")
     frame_args(p)
     p.set_defaults(fn=cmd_annotate)
+
+    p = sub.add_parser("teach", help="teacher VLM labels chunking classes (offline, resumable)")
+    p.add_argument("--chunk-config", default="configs/chunking_classes.yaml")
+    p.add_argument("--out", default="results/annotations/teacher_labels.csv")
+    frame_args(p)
+    p.set_defaults(fn=cmd_teach)
+
+    p = sub.add_parser("student", help="chunking-class student: embedding + speech/packets/motion (nested CV)")
+    p.add_argument("--labels", default="results/annotations/labels_claude.csv", help="CSV video_id,label")
+    p.add_argument("--chunk-config", default="configs/chunking_classes.yaml")
+    p.add_argument("--clip-model", default="pe-core-b16", choices=ALL_MODELS)
+    p.add_argument("--sets", default="clip;clip+speech;clip+packets;clip+motion;clip+speech+packets;zs;zs+speech;zs+speech+clip")
+    p.add_argument("--repeats", type=int, default=5)
+    p.add_argument("--threads", type=int, default=4)
+    p.add_argument("--out", default="results/student/student.json")
+    frame_args(p)
+    p.set_defaults(fn=cmd_student)
 
     p = sub.add_parser("sheets", help="contact sheets for manual labelling")
     p.add_argument("--out", default="results/sheets")

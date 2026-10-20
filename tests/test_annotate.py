@@ -73,3 +73,13 @@ def test_rerun_keeps_existing_final_labels(tmp_path):
              {"video_id": "2", "draft_label": "b", **base, "final_label": ""}]
     assert carry_over_labels(fresh, p) == 1
     assert fresh[0]["final_label"] == "c" and fresh[1]["final_label"] == ""
+
+
+def test_teacher_parse_label():
+    from vclf.teacher import parse_label
+
+    names = ["talking_head", "sports_action"]
+    assert parse_label('{"label": "sports_action", "reason": "match"}', names) == ("sports_action", "match")
+    assert parse_label('Sure! ```json\n{"label": "talking_head", "reason": "x"}\n```', names)[0] == "talking_head"
+    assert parse_label("I think talking_head fits", names)[0] == "talking_head"
+    assert parse_label('{"label": "zebra"}', names)[0] is None
