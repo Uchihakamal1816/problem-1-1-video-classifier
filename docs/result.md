@@ -4,7 +4,7 @@ Video classifier for chunking: a frozen PE-Core-B/16 image encoder on 8 keyframe
 
 ## Setup and protocol
 
-- **Data:** 90 Video-MME videos, labelled with 5 major classes (`labels/chunking_labels_major.csv`; the 8 fine labels are kept in `labels/chunking_labels.csv`).
+- **Data:** 90 Video-MME videos, labelled with 5 major classes (`labels/chunking_labels_major.csv`, which also keeps each video's fine label).
 - **Labels:** first assigned by an AI assistant from 8-frame contact sheets, following `docs/labelling_guide.md`, then checked by one human labeller (see below). `labels/human_labels_major.csv` holds both, plus the zero-shot prediction.
 - **Split:** 60 dev / 30 test, stratified, fixed seed (`labels/split.csv`).
 - **Prompts** were tuned on dev only (5 logged dev scorings). The class grouping was chosen on dev, but the test split had already been scored under the 8-class labels. In total the test split was scored 5 times (`results/prompt_eval/log.jsonl`), so it is **not a pristine hold-out**.
