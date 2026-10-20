@@ -10,6 +10,10 @@ run_commands:
   - "python src/main.py embed"
   # zero-shot accuracy of the chunking-class prompts on the DEV split (60 videos)
   - "python src/main.py prompt-eval --note 'run.yaml reproduction (dev)'"
+  # PE-Core-B/16 zero-shot (class prompts) and linear probe on all 90 videos + dev/test; writes docs/RESULTS.md
+  - "python src/main.py eval"
+  # two frames + ground truth + predictions per video -> docs/gallery/*.jpg, docs/GALLERY.md
+  - "python src/main.py gallery"
   # classify two videos: chunking class, probability and chunking strategy
   - "python src/main.py predict data/videomme/videos/YPaLGP_xr-w.mp4 data/videomme/videos/4qYqPmIO0v0.mp4"
 

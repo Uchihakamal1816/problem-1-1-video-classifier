@@ -44,3 +44,23 @@ def test_paired_bootstrap_detects_improvement():
     worse = np.array([0] * 40)
     d = paired_bootstrap_diff(y, worse, y.copy(), macro_f1, n=200)
     assert d["mean"] > 0.4 and d["ci95"][0] > 0 and d["p_b_better"] == 1.0
+
+
+def test_cv_folds_capped_by_smallest_class():
+    from vclf.evaluate import cv_folds
+
+    assert cv_folds(np.array([0] * 10 + [1] * 4)) == 4
+    assert cv_folds(np.array([0] * 10 + [1] * 8)) == 5
+    assert cv_folds(np.array([0] * 10 + [1])) == 2
+
+
+def test_probe_fit_predict_generalises_to_new_points():
+    from vclf.evaluate import probe_fit_predict
+
+    rng = np.random.default_rng(0)
+    centres = l2norm(rng.normal(size=(2, 16)))
+    ytr = np.repeat([0, 1], 15)
+    Xtr = centres[ytr] + 0.05 * rng.normal(size=(30, 16))
+    yte = np.repeat([0, 1], 5)
+    Xte = centres[yte] + 0.05 * rng.normal(size=(10, 16))
+    assert (probe_fit_predict(Xtr, ytr, Xte) == yte).all()

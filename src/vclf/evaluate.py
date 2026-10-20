@@ -34,8 +34,7 @@ def probe_cv(X: np.ndarray, y: np.ndarray, n_splits: int = 5, repeats: int = 5, 
     Returns (N,) predicted labels. n_splits is capped by the smallest class size.
     """
     X = l2norm(X)
-    _, counts = np.unique(y, return_counts=True)
-    k = int(max(2, min(n_splits, counts.min())))
+    k = cv_folds(y, n_splits)
     classes = np.unique(y)
     votes = np.zeros((len(y), len(classes)), dtype=int)
     for r in range(repeats):
@@ -46,6 +45,20 @@ def probe_cv(X: np.ndarray, y: np.ndarray, n_splits: int = 5, repeats: int = 5, 
             pred = clf.predict(X[te])
             votes[te, np.searchsorted(classes, pred)] += 1
     return classes[votes.argmax(axis=1)]
+
+
+def cv_folds(y: np.ndarray, n_splits: int = 5) -> int:
+    """Number of folds probe_cv actually uses: capped by the smallest class size."""
+    _, counts = np.unique(y, return_counts=True)
+    return int(max(2, min(n_splits, counts.min())))
+
+
+def probe_fit_predict(X_train: np.ndarray, y_train: np.ndarray, X_test: np.ndarray, C: float = 1.0) -> np.ndarray:
+    """Train the probe on one set of videos and predict another (the held-out protocol).
+    Same model as probe_cv: L2-normalised embeddings, balanced logistic regression."""
+    clf = LogisticRegression(C=C, max_iter=2000, class_weight="balanced")
+    clf.fit(l2norm(X_train), y_train)
+    return clf.predict(l2norm(X_test))
 
 
 def bootstrap_ci(y_true: np.ndarray, y_pred: np.ndarray, metric, n: int = 1000, seed: int = 0) -> tuple[float, float]:
