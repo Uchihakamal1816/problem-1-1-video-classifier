@@ -1,6 +1,4 @@
-# Fill this in before you submit -- our evaluator runs these commands
-# EXACTLY as written, in this order, from a fresh checkout of your fork.
-# Keep every command non-interactive (no prompts) and idempotent.
+# Commands are run exactly as written, in order, from a fresh checkout.
 
 setup_commands:
   - "pip install -r requirements.txt"
@@ -8,22 +6,14 @@ setup_commands:
 
 run_commands:
   - "python src/main.py --help"
-  # decode 8 frames/video once, embed with all 5 encoders, cache to results/cache
-  - "python src/main.py embed --models all --frames 8"
-  # zero-shot + linear-probe benchmark on VideoMME domains; writes results/domain/n8_keyframe.json
-  - "python src/main.py eval --models all --frames 8"
-  # chunking classes: annotator agreement (Cohen's kappa) and consensus labels from committed label files
-  - "python src/main.py agree"
-  # side signals for the student: container/packet stats (no decode) + S3D motion
-  - "python src/main.py features"
-  # chunking prompts scored on the DEV split (labels: results/annotations/labels_rules_v2.csv, rules: docs/labelling_guide.md)
+  # decode 8 keyframes per video once, embed with PE-Core-B/16, cache to results/cache
+  - "python src/main.py embed"
+  # zero-shot accuracy of the chunking-class prompts on the DEV split (60 videos)
   - "python src/main.py prompt-eval --note 'run.yaml reproduction (dev)'"
-  # chunking-class student vs zero-shot, 5-fold nested CV on all 90 videos
-  - "python src/main.py student --labels results/annotations/labels_rules_v2.csv --sets 'clip;zs;zs+speech+clip' --out results/student/student_rules_v2.json"
-  # deployed classifier: PE-Core zero-shot on 8 keyframes -> chunking class + its chunking strategy
+  # classify two videos: chunking class, probability and chunking strategy
   - "python src/main.py predict data/videomme/videos/YPaLGP_xr-w.mp4 data/videomme/videos/4qYqPmIO0v0.mp4"
 
 test_commands:
   - "python -m pytest -q tests"
 
-notes: "Teacher labels (Qwen3-VL-4B 4-bit, `python src/main.py teach`) are an offline step and are NOT re-run here; their output is committed in results/annotations/. Needs ffmpeg on PATH for the tests (synthetic clips). GPU optional but recommended (fp16, ~1.5 GB VRAM peak); CPU works, slower. Dataset download is 11.2 GB (retries on network errors, verifies SHA-256); model weights ~3.5 GB on first run. After downloads, all run_commands take ~5 min on an RTX 2050 (4 GB). embed is resumable (cached per video/model)."
+notes: "Needs ffmpeg on PATH for the tests (synthetic clips). GPU optional (fp16, ~1 GB VRAM); CPU works, slower. Dataset download is 11.2 GB (retries on network errors, verifies SHA-256); PE-Core-B weights ~1 GB on first run. Labels and the dev/test split are committed in labels/ (rules: docs/labelling_guide.md)."
