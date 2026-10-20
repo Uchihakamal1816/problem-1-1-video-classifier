@@ -59,4 +59,17 @@ def test_chunking_config_prompts_give_distinct_class_vectors():
     cfg = yaml.safe_load(Path("configs/chunking_classes.yaml").read_text())
     prompts = {c: spec["prompts"] for c, spec in cfg["classes"].items()}
     assert all(isinstance(v, list) and v for v in prompts.values())
-    assert len(prompts) == len(cfg["classes"]) == 8
+    assert len(prompts) == len(cfg["classes"]) == 9
+
+
+def test_rerun_keeps_existing_final_labels(tmp_path):
+    from vclf.annotate import carry_over_labels
+
+    p = tmp_path / "draft.csv"
+    base = {"domain": "", "runner_up": "b", "confidence": 1, "margin": 1, "flag": ""}
+    write_csv([{"video_id": "1", "draft_label": "a", **base, "final_label": "c"},
+               {"video_id": "2", "draft_label": "a", **base, "final_label": ""}], p)
+    fresh = [{"video_id": "1", "draft_label": "b", **base, "final_label": ""},
+             {"video_id": "2", "draft_label": "b", **base, "final_label": ""}]
+    assert carry_over_labels(fresh, p) == 1
+    assert fresh[0]["final_label"] == "c" and fresh[1]["final_label"] == ""

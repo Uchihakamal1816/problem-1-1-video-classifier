@@ -70,6 +70,21 @@ def draft_rows(
     return rows
 
 
+def carry_over_labels(rows: list[dict], path: Path) -> int:
+    """Keep `final_label`s already in an existing draft, so re-running the annotator
+    (e.g. after editing prompts) never wipes human labels. Returns how many were kept."""
+    if not path.exists():
+        return 0
+    with path.open() as f:
+        old = {r["video_id"]: r.get("final_label", "") for r in csv.DictReader(f)}
+    kept = 0
+    for r in rows:
+        if old.get(r["video_id"], "").strip():
+            r["final_label"] = old[r["video_id"]]
+            kept += 1
+    return kept
+
+
 def write_csv(rows: list[dict], path: Path) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("w", newline="") as f:

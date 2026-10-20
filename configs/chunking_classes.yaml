@@ -38,8 +38,15 @@ classes:
     prompts:
       - "a slow scenic view of nature or wildlife"
       - "a fixed camera view of a room or street that barely changes"
-  edited_multi_shot:
-    strategy: split at every shot boundary
+  news_documentary:
+    strategy: story/segment chunks aligned to narration (anchor hand-offs, topic changes); shot cuts inside a segment are not boundaries
     prompts:
-      - "a movie or TV scene with many edited camera cuts"
-      - "a news broadcast with a studio and cut-away footage"
+      - "a news broadcast with an anchor, captions and cut-away footage"
+      - "a documentary with narration, interviews and archive footage"
+      - "an educational explainer video with maps and footage"
+  film_ad_animation:
+    strategy: scene chunks (group consecutive shots of the same scene; split at scene changes)
+    prompts:
+      - "a scene from a movie or TV series"
+      - "a stylish commercial or fashion advertisement"
+      - "a cartoon or animated film"

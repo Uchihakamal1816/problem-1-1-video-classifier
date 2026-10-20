@@ -296,7 +296,7 @@ def cmd_annotate(args) -> None:
     """Draft chunking-class labels (zero-shot, two encoders) or validate a human-edited draft."""
     import torch
 
-    from vclf.annotate import draft_rows, validate, write_csv
+    from vclf.annotate import carry_over_labels, draft_rows, validate, write_csv
     from vclf.evaluate import l2norm
     from vclf.frames import contact_sheet, sample_frames
     from vclf.models import load_encoder
@@ -327,7 +327,9 @@ def cmd_annotate(args) -> None:
         print(f"scored with {m}", flush=True)
 
     rows = draft_rows(ids, domains, per_X, per_C, class_names, args.min_conf, args.min_margin)
+    kept = carry_over_labels(rows, draft_path)
     write_csv(rows, draft_path)
+    print(f"kept {kept} existing final_label(s)")
     flagged = sum(1 for r in rows if r["flag"])
     print(f"wrote {draft_path}: {len(rows)} videos, {flagged} flagged for review")
     from collections import Counter
