@@ -18,8 +18,14 @@ import numpy as np
 from .evaluate import macro_f1
 
 
+def _class_prompts(v):
+    if isinstance(v, dict) and v.get("subtypes"):
+        return v["subtypes"]
+    return v["prompts"] if isinstance(v, dict) else v
+
+
 def prompts_hash(classes: dict) -> str:
-    blob = json.dumps({c: v["prompts"] if isinstance(v, dict) else v for c, v in classes.items()}, sort_keys=True)
+    blob = json.dumps({c: _class_prompts(v) for c, v in classes.items()}, sort_keys=True)
     return hashlib.sha1(blob.encode()).hexdigest()[:10]
 
 

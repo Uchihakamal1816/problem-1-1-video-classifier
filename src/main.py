@@ -23,10 +23,12 @@ from vclf.data import available, load_videomme  # noqa: E402
 from vclf.embed import embed_videos, load_cached  # noqa: E402
 from vclf.evaluate import l2norm, pool_frames  # noqa: E402
 from vclf.models import MODEL, load_encoder  # noqa: E402
+from vclf.taxonomy import group_prompts, major_of  # noqa: E402
 
 
 def class_prompts(cfg: dict) -> dict[str, list[str]]:
-    return {c: spec["prompts"] for c, spec in cfg["classes"].items()}
+    """Prompt groups (one per class, or one per subtype for classes that define subtypes)."""
+    return group_prompts(cfg["classes"])[0]
 
 
 def _items(args):
@@ -61,7 +63,7 @@ def cmd_prompt_eval(args) -> None:
     X = l2norm(np.stack([pool_frames(r["frame_emb"]) for r in rows]))
     y = np.array([names.index(lab[k.video_id]) for k in kept])
     _, C = load_encoder(MODEL, device=args.device).class_embeddings(class_prompts(cfg))
-    res = score(y, (X @ C.T).argmax(1), names)
+    res = score(y, major_of(X @ C.T, group_prompts(cfg["classes"])[1]), names)
     h = prompts_hash(cfg["classes"])
     n = append_log(log, {"split": which, "prompts": h, "model": MODEL, "note": args.note,
                          **{k: res[k] for k in ("n", "accuracy", "macro_f1")}})
@@ -84,6 +86,7 @@ def _chunk_data(args):
     y = np.array([names.index(lab[v]) for v in ids])
     _, C = load_encoder(MODEL, device=args.device).class_embeddings(class_prompts(cfg))
     return {"cfg": cfg, "names": names, "ids": ids, "X": X, "y": y, "C": C,
+            "g2m": group_prompts(cfg["classes"])[1],
             "split": np.array([split[v] for v in ids]),
             "paths": {k.video_id: k.path for k in kept}}
 
@@ -97,7 +100,7 @@ def cmd_eval(args) -> None:
     d = _chunk_data(args)
     names, X, y, C, ids, split = d["names"], d["X"], d["y"], d["C"], d["ids"], d["split"]
     sims = l2norm(X) @ l2norm(C).T
-    zs = sims.argmax(1)
+    zs = major_of(sims, d["g2m"])
     prob = np.exp(100 * (sims - sims.max(1, keepdims=True)))
     zs_conf = (prob / prob.sum(1, keepdims=True)).max(1)
     k = cv_folds(y)
@@ -203,16 +206,18 @@ def cmd_predict(args) -> None:
 
     cfg = yaml.safe_load(Path(args.chunk_config).read_text())
     enc = load_encoder(MODEL, device=args.device)
-    names, C = enc.class_embeddings(class_prompts(cfg))
+    gnames, C = enc.class_embeddings(class_prompts(cfg))
+    majors = list(cfg["classes"])
+    g2m = group_prompts(cfg["classes"])[1]
     for v in args.videos:
         emb, _ = enc.encode_images(sample_frames(v, n=args.frames, mode=args.mode).frames)
         sims = pool_frames(emb) @ C.T
         prob = np.exp(100 * (sims - sims.max()))
         prob /= prob.sum()
         order = np.argsort(-prob)
-        top = names[order[0]]
-        print(f"{v}: {top} (p={prob[order[0]]:.2f}); next: "
-              + ", ".join(f"{names[i]} {prob[i]:.2f}" for i in order[1:3]))
+        top = majors[g2m[order[0]]]
+        print(f"{v}: {top} (best match: {gnames[order[0]]}, p={prob[order[0]]:.2f}); next: "
+              + ", ".join(f"{gnames[i]} {prob[i]:.2f}" for i in order[1:3]))
         print(f"  chunking strategy: {cfg['classes'][top]['strategy']}")
 
 

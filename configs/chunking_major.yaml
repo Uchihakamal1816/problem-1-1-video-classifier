@@ -1,0 +1,83 @@
+# Major chunking classes (5). Each major class gets ONE chunking strategy; `subtypes` keep the original
+# prompt groups so each concept stays a tight vector. Mapping chosen on the DEV split only
+# (see docs/RESULTS_MAJOR.md). Strategy numbers are a first proposal to be reviewed (no ground-truth chunk boundaries exist to tune them on).
+# Not covered: wildlife / fixed-camera footage - the corpus has no such videos, so it cannot be validated here.
+classes:
+  speech_led:
+    strategy:   # meaning is in the audio: cut at pauses in speech (Silero VAD)
+      boundary: vad_pauses
+      min_pause_s: 0.6
+      min_s: 20
+      target_s: 40
+      max_s: 60
+      overlap_s: 2
+      fps: 0.5
+      min_speech_ratio: 0.2   # below this the video is not really speech-led -> fixed windows
+    subtypes:
+      talking_head:
+      - a close-up of a person talking directly to the camera
+      - a vlogger speaking to the camera at home or in a car
+      - a person seated and being interviewed, facing the camera
+      - two people sitting side by side talking to the camera
+      - a presenter speaking to the camera in a studio
+      news_documentary:
+      - a TV news broadcast with an anchor and a red caption bar
+      - news footage of an event with a caption at the bottom
+      - a documentary shot of real people and places with subtitles
+      - archive photos and historical footage in a documentary
+      screen_or_slides:
+      - presentation slides with a title and bullet points
+      - a screen recording of a computer desktop or software
+      - an animated infographic with icons, charts and text
+      - a whiteboard animation with hand-drawn figures and words
+      - an animated map or diagram with labels
+  sports_gameplay:
+    strategy:   # continuous action: short overlapping windows, dense frames
+      boundary: fixed
+      target_s: 8
+      overlap_s: 4
+      fps: 3
+    subtypes:
+      sports_action:
+      - athletes competing in a sports match
+      - a sports broadcast with a score overlay
+      - a runner or jumper in an athletics stadium
+      gameplay:
+      - a video game being played with an on-screen game interface
+      - first-person video game gameplay with a minimap
+      - a computer game screen with health bars and game menus
+  performance_stage:
+    strategy:   # acts / songs: medium windows (VAD is unreliable on music and applause)
+      boundary: fixed
+      target_s: 25
+      overlap_s: 3
+      fps: 1
+    prompts:
+    - actors performing on a lit theatre stage with scenery
+    - a talent show stage with performers and a judges' panel
+    - a magic show or acrobatics on a stage under spotlights
+  egocentric_handheld:
+    strategy:   # one shaky continuous shot: pixel change is a poor cue, so fixed windows
+      boundary: fixed
+      target_s: 15
+      overlap_s: 3
+      fps: 1
+    prompts:
+    - a top-down view of hands making a craft on a table
+    - hands cooking food on a kitchen counter
+    - a person walking down a street filmed with a handheld camera
+    - a person doing an exercise or yoga outdoors
+  film_ad_animation:
+    strategy:   # edited footage: cut at hard shot changes
+      boundary: shot_cuts
+      cut_thresh: 0.45
+      min_s: 3
+      target_s: 12
+      max_s: 25
+      overlap_s: 0
+      fps: 1
+    prompts:
+    - a cinematic scene from a movie or TV series
+    - a stylish commercial or fashion advertisement
+    - a cartoon with animated characters telling a story
+    - a music video with singers and dancers
