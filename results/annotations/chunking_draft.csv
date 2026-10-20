@@ -3,13 +3,13 @@ video_id,domain,draft_label,runner_up,confidence,margin,top_pe-core-b16,top_qwen
 1NYQf_OXDqI,Film & Television,film_ad_animation,performance_stage,0.992,0.987,film_ad_animation,film_ad_animation,,film_ad_animation
 27YZLpw0M98,Life Record,egocentric_handheld,static_scene,0.852,0.785,egocentric_handheld,egocentric_handheld,,film_ad_animation
 2QTiAmvygC4,Artistic Performance,film_ad_animation,performance_stage,0.982,0.972,film_ad_animation,film_ad_animation,,film_ad_animation
-2gFxZmb0dMo,Life Record,egocentric_handheld,film_ad_animation,0.673,0.481,egocentric_handheld,egocentric_handheld,,egocentric_handheld
+2gFxZmb0dMo,Life Record,egocentric_handheld,film_ad_animation,0.673,0.481,egocentric_handheld,egocentric_handheld,,film_ad_animation
 2iHmlBmLKUE,Life Record,film_ad_animation,egocentric_handheld,0.917,0.846,film_ad_animation,film_ad_animation,,talking_head
-3EQLFHRHpag,Film & Television,news_documentary,film_ad_animation,0.902,0.848,news_documentary,news_documentary,,talking_head
+3EQLFHRHpag,Film & Television,news_documentary,film_ad_animation,0.902,0.848,news_documentary,news_documentary,,news_documentary
 3EQzRz-V7uE,Life Record,egocentric_handheld,film_ad_animation,0.861,0.765,egocentric_handheld,egocentric_handheld,,egocentric_handheld
 4qYqPmIO0v0,Sports Competition,sports_action,gameplay,0.954,0.908,sports_action,sports_action,,gameplay
 5LU_XY0z2ZY,Knowledge,news_documentary,screen_or_slides,0.563,0.165,screen_or_slides,news_documentary,encoders disagree,screen_or_slides
-5i5Be73ESUc,Life Record,egocentric_handheld,film_ad_animation,0.981,0.971,egocentric_handheld,egocentric_handheld,,egocentric_handheld
+5i5Be73ESUc,Life Record,egocentric_handheld,film_ad_animation,0.981,0.971,egocentric_handheld,egocentric_handheld,,talking_head
 6DbsOZU8mBM,Life Record,egocentric_handheld,film_ad_animation,0.793,0.71,egocentric_handheld,egocentric_handheld,,egocentric_handheld
 7fnVcXfPe5c,Knowledge,talking_head,news_documentary,0.487,0.242,news_documentary,talking_head,encoders disagree; low confidence 0.49,screen_or_slides
 7iXM5aq53Ts,Knowledge,egocentric_handheld,screen_or_slides,0.645,0.313,egocentric_handheld,egocentric_handheld,,egocentric_handheld
@@ -18,7 +18,7 @@ video_id,domain,draft_label,runner_up,confidence,margin,top_pe-core-b16,top_qwen
 9v9NHoTXc-Q,Life Record,film_ad_animation,egocentric_handheld,0.989,0.982,film_ad_animation,film_ad_animation,,film_ad_animation
 A30IuIjQYYg,Life Record,news_documentary,film_ad_animation,0.549,0.177,film_ad_animation,news_documentary,encoders disagree,film_ad_animation
 ACvLYz9nHvg,Sports Competition,sports_action,film_ad_animation,1.0,0.999,sports_action,sports_action,,sports_action
-Cb91B0wZYLE,Artistic Performance,performance_stage,egocentric_handheld,0.502,0.232,egocentric_handheld,performance_stage,encoders disagree,performance_stage
+Cb91B0wZYLE,Artistic Performance,performance_stage,egocentric_handheld,0.502,0.232,egocentric_handheld,performance_stage,encoders disagree,egocentric_handheld
 D0ZMmQjKn2Q,Artistic Performance,film_ad_animation,performance_stage,0.969,0.951,film_ad_animation,film_ad_animation,,film_ad_animation
 DF_J3vCcbBA,Knowledge,news_documentary,egocentric_handheld,0.917,0.859,news_documentary,news_documentary,,news_documentary
 DfZIv2FKWj4,Sports Competition,sports_action,news_documentary,1.0,1.0,sports_action,sports_action,,sports_action
@@ -27,28 +27,28 @@ FkrIcmXvv18,Artistic Performance,performance_stage,film_ad_animation,0.999,0.998
 FlcVBKTSjRs,Life Record,film_ad_animation,egocentric_handheld,0.536,0.17,egocentric_handheld,film_ad_animation,encoders disagree,egocentric_handheld
 G267g0DpCVg,Film & Television,egocentric_handheld,film_ad_animation,0.748,0.567,egocentric_handheld,egocentric_handheld,,film_ad_animation
 HK13nVxBYxI,Film & Television,news_documentary,talking_head,0.547,0.124,talking_head,news_documentary,encoders disagree; small margin 0.12,news_documentary
-IaTaaNinolU,Knowledge,film_ad_animation,news_documentary,0.973,0.96,film_ad_animation,film_ad_animation,,talking_head
+IaTaaNinolU,Knowledge,film_ad_animation,news_documentary,0.973,0.96,film_ad_animation,film_ad_animation,,film_ad_animation
 J5Npf2xJpag,Knowledge,news_documentary,film_ad_animation,0.776,0.574,news_documentary,news_documentary,,news_documentary
 K0mjUgHKfJo,Knowledge,news_documentary,screen_or_slides,0.995,0.992,news_documentary,news_documentary,,screen_or_slides
 K7YNoRZMv2k,Life Record,film_ad_animation,talking_head,0.802,0.729,film_ad_animation,film_ad_animation,,news_documentary
-KlbDo9o5SC8,Sports Competition,sports_action,gameplay,1.0,0.999,sports_action,sports_action,,news_documentary
-LCfBYE97rFk,Knowledge,news_documentary,film_ad_animation,0.633,0.279,film_ad_animation,news_documentary,encoders disagree,gameplay
-LlajSKnbcGk,Sports Competition,gameplay,egocentric_handheld,0.997,0.994,gameplay,gameplay,,news_documentary
+KlbDo9o5SC8,Sports Competition,sports_action,gameplay,1.0,0.999,sports_action,sports_action,,sports_action
+LCfBYE97rFk,Knowledge,news_documentary,film_ad_animation,0.633,0.279,film_ad_animation,news_documentary,encoders disagree,news_documentary
+LlajSKnbcGk,Sports Competition,gameplay,egocentric_handheld,0.997,0.994,gameplay,gameplay,,gameplay
 Lv7cYKTYE2g,Multilingual,news_documentary,film_ad_animation,0.687,0.389,news_documentary,film_ad_animation,encoders disagree,screen_or_slides
 M69Sn3OERZo,Film & Television,film_ad_animation,performance_stage,0.976,0.97,film_ad_animation,film_ad_animation,,film_ad_animation
 MPfuSfiZ96A,Film & Television,news_documentary,film_ad_animation,0.883,0.823,news_documentary,news_documentary,,news_documentary
-MaAv2IVzqhM,Knowledge,talking_head,news_documentary,0.528,0.06,news_documentary,talking_head,encoders disagree; small margin 0.06,film_ad_animation
+MaAv2IVzqhM,Knowledge,talking_head,news_documentary,0.528,0.06,news_documentary,talking_head,encoders disagree; small margin 0.06,news_documentary
 NEFG7YcIDcI,Knowledge,news_documentary,film_ad_animation,0.995,0.992,news_documentary,news_documentary,,talking_head
-NeLj-gLWgug,Life Record,egocentric_handheld,news_documentary,0.994,0.991,egocentric_handheld,egocentric_handheld,,performance_stage
+NeLj-gLWgug,Life Record,egocentric_handheld,news_documentary,0.994,0.991,egocentric_handheld,egocentric_handheld,,egocentric_handheld
 O7zcPvQDIMU,Knowledge,news_documentary,film_ad_animation,0.768,0.551,news_documentary,news_documentary,,news_documentary
 OGQ7KwUXuBk,Life Record,performance_stage,film_ad_animation,0.388,0.064,performance_stage,film_ad_animation,encoders disagree; low confidence 0.39; small margin 0.06,news_documentary
 P69idA8JO98,Artistic Performance,performance_stage,film_ad_animation,0.976,0.952,performance_stage,performance_stage,,performance_stage
-QrmxMNBhH2Q,Film & Television,performance_stage,sports_action,0.981,0.974,performance_stage,performance_stage,,film_ad_animation
-QxYHkKLaFmY,Film & Television,film_ad_animation,gameplay,0.972,0.957,film_ad_animation,film_ad_animation,,news_documentary
-Qyg_91gNHCc,Knowledge,news_documentary,static_scene,0.945,0.904,news_documentary,news_documentary,,performance_stage
-RU8IfXp7LbE,Life Record,sports_action,film_ad_animation,0.391,0.087,sports_action,film_ad_animation,encoders disagree; low confidence 0.39; small margin 0.09,performance_stage
-RgJVug6iNs8,Artistic Performance,performance_stage,film_ad_animation,1.0,1.0,performance_stage,performance_stage,,sports_action
-RwdvZLz-aSk,Sports Competition,news_documentary,sports_action,0.584,0.263,sports_action,news_documentary,encoders disagree,talking_head
+QrmxMNBhH2Q,Film & Television,performance_stage,sports_action,0.981,0.974,performance_stage,performance_stage,,news_documentary
+QxYHkKLaFmY,Film & Television,film_ad_animation,gameplay,0.972,0.957,film_ad_animation,film_ad_animation,,film_ad_animation
+Qyg_91gNHCc,Knowledge,news_documentary,static_scene,0.945,0.904,news_documentary,news_documentary,,news_documentary
+RU8IfXp7LbE,Life Record,sports_action,film_ad_animation,0.391,0.087,sports_action,film_ad_animation,encoders disagree; low confidence 0.39; small margin 0.09,film_ad_animation
+RgJVug6iNs8,Artistic Performance,performance_stage,film_ad_animation,1.0,1.0,performance_stage,performance_stage,,performance_stage
+RwdvZLz-aSk,Sports Competition,news_documentary,sports_action,0.584,0.263,sports_action,news_documentary,encoders disagree,news_documentary
 S8w44Tl5atk,Sports Competition,gameplay,performance_stage,0.993,0.992,gameplay,gameplay,,gameplay
 SB4NLADmT_k,Sports Competition,sports_action,news_documentary,1.0,0.999,sports_action,sports_action,,sports_action
 SBssmtYTJpM,Sports Competition,sports_action,performance_stage,0.997,0.995,sports_action,sports_action,,sports_action
@@ -56,10 +56,10 @@ UIX6f0xMQ2U,Sports Competition,sports_action,performance_stage,1.0,1.0,sports_ac
 URUJD5NEXC8,Knowledge,news_documentary,film_ad_animation,0.627,0.366,news_documentary,news_documentary,,screen_or_slides
 Xjf5N9S3jAA,Sports Competition,sports_action,talking_head,0.995,0.991,sports_action,sports_action,,sports_action
 YPaLGP_xr-w,Knowledge,news_documentary,film_ad_animation,0.875,0.788,news_documentary,news_documentary,,film_ad_animation
-YlAefotZNAc,Film & Television,news_documentary,sports_action,0.91,0.87,news_documentary,news_documentary,,news_documentary
+YlAefotZNAc,Film & Television,news_documentary,sports_action,0.91,0.87,news_documentary,news_documentary,,talking_head
 YtAL8y2lACs,Knowledge,news_documentary,film_ad_animation,0.9,0.86,news_documentary,news_documentary,,news_documentary
 ZQIZx5Oqw88,Sports Competition,sports_action,news_documentary,1.0,1.0,sports_action,sports_action,,sports_action
-_qepWb_NVj4,Knowledge,news_documentary,static_scene,0.996,0.995,news_documentary,news_documentary,,news_documentary
+_qepWb_NVj4,Knowledge,news_documentary,static_scene,0.996,0.995,news_documentary,news_documentary,,screen_or_slides
 _w4XRiUVfY4,Artistic Performance,film_ad_animation,performance_stage,0.555,0.112,performance_stage,film_ad_animation,encoders disagree; small margin 0.11,film_ad_animation
 a7jZszvFpTY,Artistic Performance,performance_stage,sports_action,0.998,0.997,performance_stage,performance_stage,,performance_stage
 a8IGDMrohnY,Artistic Performance,performance_stage,talking_head,0.972,0.946,performance_stage,performance_stage,,performance_stage
@@ -72,12 +72,12 @@ frX8GujpmkI,Life Record,film_ad_animation,egocentric_handheld,0.994,0.99,film_ad
 g7PjwIzqyCQ,Multilingual,news_documentary,talking_head,0.92,0.893,news_documentary,news_documentary,,news_documentary
 g8UiXbc19og,Sports Competition,sports_action,performance_stage,1.0,1.0,sports_action,sports_action,,sports_action
 gTPHH880Cyc,Sports Competition,sports_action,performance_stage,1.0,1.0,sports_action,sports_action,,sports_action
-jkNxmTrrZSk,Knowledge,film_ad_animation,news_documentary,0.541,0.212,news_documentary,film_ad_animation,encoders disagree,static_scene
+jkNxmTrrZSk,Knowledge,film_ad_animation,news_documentary,0.541,0.212,news_documentary,film_ad_animation,encoders disagree,screen_or_slides
 lNvBXLbInXE,Life Record,egocentric_handheld,film_ad_animation,0.626,0.369,film_ad_animation,egocentric_handheld,encoders disagree,egocentric_handheld
-mOiEOs3ZlT8,Knowledge,talking_head,news_documentary,0.467,0.148,news_documentary,talking_head,encoders disagree; low confidence 0.47; small margin 0.15,talking_head
+mOiEOs3ZlT8,Knowledge,talking_head,news_documentary,0.467,0.148,news_documentary,talking_head,encoders disagree; low confidence 0.47; small margin 0.15,news_documentary
 md6mZDhuR9s,Sports Competition,sports_action,gameplay,0.995,0.991,sports_action,sports_action,,sports_action
 ooqdg9Wr-mo,Life Record,talking_head,performance_stage,0.477,0.319,performance_stage,talking_head,encoders disagree; low confidence 0.48,talking_head
-pcm_E7UoKLo,Artistic Performance,news_documentary,film_ad_animation,0.624,0.437,film_ad_animation,news_documentary,encoders disagree,talking_head
+pcm_E7UoKLo,Artistic Performance,news_documentary,film_ad_animation,0.624,0.437,film_ad_animation,news_documentary,encoders disagree,news_documentary
 qd2ivr-5oEM,Film & Television,news_documentary,talking_head,0.936,0.876,news_documentary,news_documentary,,news_documentary
 uVR-DZQuRbM,Life Record,film_ad_animation,egocentric_handheld,0.957,0.94,film_ad_animation,film_ad_animation,,film_ad_animation
 vDzNVHXc66U,Life Record,egocentric_handheld,news_documentary,0.618,0.433,egocentric_handheld,egocentric_handheld,,egocentric_handheld

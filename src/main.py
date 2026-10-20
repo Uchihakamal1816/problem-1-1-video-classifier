@@ -494,6 +494,40 @@ def cmd_agree(args) -> None:
     print(f"wrote {out} and {ann / 'agreement.json'}")
 
 
+def cmd_prompt_eval(args) -> None:
+    """Score the chunking prompts (zero-shot PE-Core) on the dev split; --final scores test once."""
+    import csv
+
+    from vclf.evaluate import l2norm
+    from vclf.models import load_encoder
+    from vclf.prompt_eval import append_log, prompts_hash, score, test_already_run
+
+    cfg = yaml.safe_load(Path(args.chunk_config).read_text())
+    names = list(cfg["classes"])
+    with open(args.labels) as f:
+        lab = {r["video_id"]: r["label"] for r in csv.DictReader(f)}
+    with open(args.split) as f:
+        split = {r["video_id"]: r["split"] for r in csv.DictReader(f)}
+    which = "test" if args.final else "dev"
+    log = Path(args.log)
+    if args.final and test_already_run(log) and not args.allow_retest:
+        sys.exit(f"test split was already scored (see {log}); re-scoring it would turn it into a dev set")
+    items = [it for it in _items(args) if split.get(it.video_id) == which and it.video_id in lab]
+    kept, rows = load_cached(Path(args.cache), args.model, args.frames, args.mode, items)
+    X = l2norm(np.stack([pool_frames(r["frame_emb"]) for r in rows]))
+    y = np.array([names.index(lab[k.video_id]) for k in kept])
+    enc = load_encoder(args.model, device=args.device)
+    _, C = enc.class_embeddings(class_prompts(cfg))
+    pred = (X @ C.T).argmax(1)
+    res = score(y, pred, names)
+    n = append_log(log, {"split": which, "prompts": prompts_hash(cfg["classes"]), "config": args.chunk_config,
+                         "model": args.model, "note": args.note, **{k: res[k] for k in ("n", "accuracy", "macro_f1")}})
+    print(f"[{which.upper()} | run #{n} in log | prompts {prompts_hash(cfg['classes'])}] "
+          f"n={res['n']}  accuracy {res['accuracy']:.3f}  macro-F1 {res['macro_f1']:.3f}")
+    print("  per class:", "  ".join(f"{c} {v}" for c, v in res["per_class_correct"].items()))
+    print("  confusions:", "; ".join(res["top_confusions"]) or "none")
+
+
 def cmd_sheets(args) -> None:
     from vclf.frames import contact_sheet, sample_frames
 
@@ -502,7 +536,7 @@ def cmd_sheets(args) -> None:
     for it in _items(args):
         p = out / f"{it.video_id}.jpg"
         if not p.exists():
-            contact_sheet(sample_frames(it.path, n=args.frames, mode="keyframe")).save(p, quality=80)
+            contact_sheet(sample_frames(it.path, n=args.frames, mode="keyframe"), title=it.video_id).save(p, quality=80)
     print(f"contact sheets in {out}")
 
 
@@ -608,6 +642,18 @@ def main() -> None:
     p.add_argument("--annotations", default="results/annotations")
     p.add_argument("--chunk-config", default="configs/chunking_classes.yaml")
     p.set_defaults(fn=cmd_agree)
+
+    p = sub.add_parser("prompt-eval", help="score chunking prompts on dev split (--final: test, once)")
+    p.add_argument("--chunk-config", default="configs/chunking_classes.yaml")
+    p.add_argument("--labels", default="results/annotations/labels_rules_v2.csv")
+    p.add_argument("--split", default="results/annotations/split.csv")
+    p.add_argument("--model", default="pe-core-b16", choices=ALL_MODELS)
+    p.add_argument("--log", default="results/prompt_eval/log.jsonl")
+    p.add_argument("--note", default="")
+    p.add_argument("--final", action="store_true", help="score the held-out TEST split (do this once)")
+    p.add_argument("--allow-retest", action="store_true")
+    frame_args(p)
+    p.set_defaults(fn=cmd_prompt_eval)
 
     p = sub.add_parser("sheets", help="contact sheets for manual labelling")
     p.add_argument("--out", default="results/sheets")

@@ -40,3 +40,9 @@ def test_max_side_downscales(tiny_video):
 def test_contact_sheet_size(tiny_video):
     sheet = contact_sheet(sample_frames(tiny_video, n=8), cols=4, tile=100)
     assert sheet.size == (400, 200)
+
+
+def test_contact_sheet_with_title_adds_header(tiny_video):
+    sheet = contact_sheet(sample_frames(tiny_video, n=8), cols=4, tile=100, title="abc123")
+    assert sheet.size == (400, 236)
+    assert sheet.getpixel((390, 5)) == (255, 220, 0)  # header bar colour

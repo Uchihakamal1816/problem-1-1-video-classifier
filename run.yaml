@@ -16,8 +16,10 @@ run_commands:
   - "python src/main.py agree"
   # side signals for the student: container/packet stats (no decode) + S3D motion
   - "python src/main.py features"
-  # chunking-class student vs zero-shot, nested CV, on labels both annotators agree on
-  - "python src/main.py student --labels results/annotations/labels_agreed.csv --sets 'clip;clip+speech;clip+speech+packets;zs+speech+clip' --out results/student/student_agreed.json"
+  # chunking prompts scored on the DEV split (labels: results/annotations/labels_rules_v2.csv, rules: docs/labelling_guide.md)
+  - "python src/main.py prompt-eval --note 'run.yaml reproduction (dev)'"
+  # chunking-class student vs zero-shot, 5-fold nested CV on all 90 videos
+  - "python src/main.py student --labels results/annotations/labels_rules_v2.csv --sets 'clip;zs;zs+speech+clip' --out results/student/student_rules_v2.json"
   # deployed classifier: PE-Core zero-shot on 8 keyframes -> chunking class + its chunking strategy
   - "python src/main.py predict data/videomme/videos/YPaLGP_xr-w.mp4 data/videomme/videos/4qYqPmIO0v0.mp4"
 

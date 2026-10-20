@@ -83,12 +83,20 @@ def sample_frames(path: str | Path, n: int = 8, mode: str = "keyframe", max_side
     return SampledFrames(frames=frames, timestamps=stamps, duration=duration)
 
 
-def contact_sheet(sample: SampledFrames, cols: int = 4, tile: int = 240) -> Image.Image:
-    """Grid of the sampled frames — used for quick manual labelling."""
+def contact_sheet(sample: SampledFrames, cols: int = 4, tile: int = 240, title: str | None = None) -> Image.Image:
+    """Grid of the sampled frames — used for manual labelling. `title` (e.g. the video id)
+    is printed in a header bar so every sheet identifies itself."""
+    from PIL import ImageDraw, ImageFont
+
     rows = int(np.ceil(len(sample.frames) / cols))
-    sheet = Image.new("RGB", (cols * tile, rows * tile))
+    bar = 36 if title else 0
+    sheet = Image.new("RGB", (cols * tile, rows * tile + bar))
     for i, f in enumerate(sample.frames):
         im = f.copy()
         im.thumbnail((tile, tile))
-        sheet.paste(im, ((i % cols) * tile, (i // cols) * tile))
+        sheet.paste(im, ((i % cols) * tile, bar + (i // cols) * tile))
+    if title:
+        draw = ImageDraw.Draw(sheet)
+        draw.rectangle([0, 0, sheet.width, bar], fill=(255, 220, 0))
+        draw.text((8, 4), title, fill=(0, 0, 0), font=ImageFont.load_default(size=24))
     return sheet
