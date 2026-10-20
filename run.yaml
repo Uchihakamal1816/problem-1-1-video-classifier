@@ -17,6 +17,8 @@ run_commands:
   - "python src/main.py gallery"
   # VAD-driven chunker on the speech-led videos (the other classes: see docs/result.md)
   - "python src/main.py chunk-eval --classes speech_led"
+  # human vs AI labels and vs the zero-shot predictions: agreement and Cohen's kappa
+  - "python scripts/agreement.py"
   # accuracy / latency / size table, chunking regret, calibration (printed; numbers are in docs/result.md)
   - "python scripts/tradeoff.py"
   # class + chunking strategy for two videos, with the chunks

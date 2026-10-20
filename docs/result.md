@@ -5,9 +5,24 @@ Video classifier for chunking: a frozen PE-Core-B/16 image encoder on 8 keyframe
 ## Setup and protocol
 
 - **Data:** 90 Video-MME videos, labelled with 5 major classes (`labels/chunking_labels_major.csv`; the 8 fine labels are kept in `labels/chunking_labels.csv`).
-- **Labels:** assigned by an AI assistant from 8-frame contact sheets, following `docs/labelling_guide.md`. **No human has validated them**, so scores measure agreement with these labels.
+- **Labels:** first assigned by an AI assistant from 8-frame contact sheets, following `docs/labelling_guide.md`, then checked by one human labeller (see below). `labels/human_labels_major.csv` holds both, plus the zero-shot prediction.
 - **Split:** 60 dev / 30 test, stratified, fixed seed (`labels/split.csv`).
 - **Prompts** were tuned on dev only (5 logged dev scorings). The class grouping was chosen on dev, but the test split had already been scored under the 8-class labels. In total the test split was scored 5 times (`results/prompt_eval/log.jsonl`), so it is **not a pristine hold-out**.
+
+## Human check of the labels
+
+One human labelled all 90 videos (`labels/human_labels_major.csv`). `python scripts/agreement.py` reproduces these numbers.
+
+| Comparison | Videos | Agreement | Cohen's kappa |
+|---|---|---|---|
+| Human vs AI labels | 90 | 0.922 | **0.893** |
+| Human vs zero-shot prediction | 90 | 0.856 | **0.804** |
+| Human vs zero-shot prediction, test split | 30 | 0.733 | 0.644 |
+| AI labels vs zero-shot prediction | 90 | 0.844 | 0.787 |
+
+Human and AI labels disagree on 7 of 90 videos: 6 are speech_led vs film_ad_animation or speech_led vs others, and 1 is sports_gameplay vs performance_stage. Of the 7, 2 are in the test split. The human-vs-AI confusion counts are in `scripts/agreement.py` output.
+
+**Caveat:** the labelling sheet showed the AI label and the prediction next to each video, so the human was not blind to them. The 0.893 is an agreement between the two labels, not a blind inter-rater score. A blind second labeller would be needed for that.
 
 ## Classification (5 classes)
 
@@ -104,7 +119,7 @@ Zero-shot confidence (softmax over prompt similarities, all 90): expected calibr
 
 ## Limits
 
-- Labels are AI-assigned and unvalidated; a blind human labelling of the 30 test videos is the only clean check of the test score.
+- Labels: one human checked all 90 (kappa 0.89 vs the AI labels), but the human saw the AI labels and predictions. Blind double-labelling would be the stronger check.
 - Test-set exposure: 5 scorings (see Setup).
 - Fewer classes (5 vs 8) make the task easier; the 8-class results (zero-shot test 0.633, all 90 0.767) are in the git history at commit `5df6b8d`.
 - No wildlife or fixed-camera class: the corpus has no such videos.
