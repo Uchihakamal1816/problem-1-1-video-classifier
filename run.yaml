@@ -1,4 +1,5 @@
 # Commands are run exactly as written, in order, from a fresh checkout.
+# Default config = the 5 major chunking classes (configs/chunking_major.yaml).
 
 setup_commands:
   - "pip install -r requirements.txt"
@@ -8,25 +9,20 @@ run_commands:
   - "python src/main.py --help"
   # decode 8 keyframes per video once, embed with PE-Core-B/16, cache to results/cache
   - "python src/main.py embed"
-  # zero-shot accuracy of the chunking-class prompts on the DEV split (60 videos)
+  # zero-shot accuracy of the class prompts on the DEV split (60 videos)
   - "python src/main.py prompt-eval --note 'run.yaml reproduction (dev)'"
-  # PE-Core-B/16 zero-shot (class prompts) and linear probe on all 90 videos + dev/test; writes docs/RESULTS.md
+  # zero-shot + linear probe on all 90 videos and dev/test -> results/eval_major (predictions.csv, metrics.json)
   - "python src/main.py eval"
   # two frames + ground truth + predictions per video -> docs/gallery/*.jpg, docs/GALLERY.md
   - "python src/main.py gallery"
-  # 5 major classes (one chunking strategy each): dev score of the prompts, then zero-shot + probe; writes docs/RESULTS_MAJOR.md
-  - "python src/main.py --chunk-config configs/chunking_major.yaml prompt-eval --labels labels/chunking_labels_major.csv --note 'run.yaml reproduction (major, dev)'"
-  - "python src/main.py --chunk-config configs/chunking_major.yaml eval --labels labels/chunking_labels_major.csv --out results/eval_major --results-md docs/RESULTS_MAJOR.md"
-  # per-class chunkers (auto-VAD for speech-led) on the speech-led videos; writes results/chunking_speech
-  - "python src/main.py --chunk-config configs/chunking_major.yaml chunk-eval --classes speech_led --out results/chunking_speech"
-  # accuracy / latency / size table, chunking-regret metric and calibration -> docs/TRADEOFFS.md
+  # VAD-driven chunker on the speech-led videos (the other classes: see docs/result.md)
+  - "python src/main.py chunk-eval --classes speech_led"
+  # accuracy / latency / size table, chunking regret, calibration (printed; numbers are in docs/result.md)
   - "python scripts/tradeoff.py"
-  # classify two videos: chunking class, probability and chunking strategy
-  - "python src/main.py predict data/videomme/videos/YPaLGP_xr-w.mp4 data/videomme/videos/4qYqPmIO0v0.mp4"
-  # same, with the chunks (class strategy: VAD pauses, shot cuts, windows, ...)
-  - "python src/main.py --chunk-config configs/chunking_major.yaml predict --chunks data/videomme/videos/YPaLGP_xr-w.mp4"
+  # class + chunking strategy for two videos, with the chunks
+  - "python src/main.py predict --chunks data/videomme/videos/YPaLGP_xr-w.mp4 data/videomme/videos/4qYqPmIO0v0.mp4"
 
 test_commands:
   - "python -m pytest -q tests"
 
-notes: "Needs ffmpeg on PATH for the tests (synthetic clips). GPU optional (fp16, ~1 GB VRAM); CPU works, slower. Dataset download is 11.2 GB (retries on network errors, verifies SHA-256); PE-Core-B weights ~1 GB on first run. Labels and the dev/test split are committed in labels/ (rules: docs/labelling_guide.md)."
+notes: "Needs ffmpeg on PATH for the tests (synthetic clips). GPU optional (fp16, ~1 GB VRAM); CPU works, slower. Dataset download is 11.2 GB (retries on network errors, verifies SHA-256); PE-Core-B weights ~1 GB on first run. Labels and the dev/test split are committed in labels/ (rules: docs/labelling_guide.md). Silero VAD weights ship with the silero-vad package."

@@ -16,3 +16,5 @@ results/big_queue.log
 results/cache_qwen_*/
 results/probes_run.log
 results/teach.log
+results/chunking/
+results/chunking_speech/

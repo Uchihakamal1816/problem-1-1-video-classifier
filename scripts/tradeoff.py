@@ -1,6 +1,6 @@
 """Accuracy / latency / size trade-off on the 5-class task + the chunking-regret metric.
 
-Writes docs/TRADEOFFS.md. Run from the repo root:  python scripts/tradeoff.py
+Prints the markdown tables to stdout (copy the numbers into docs/result.md). Run from the repo root.
 Needs results/eval_major (python src/main.py eval ...) and results/cache.
 Other encoders are compared by their CACHED embeddings (linear probe only): their text towers are
 no longer in the code, so no zero-shot for them. Latencies of other encoders come from the earlier
@@ -129,5 +129,4 @@ out += ["## 5. Calibration of the zero-shot confidence (all 90)", "",
         f"- Expected calibration error (5 bins): {ece(conf, ok):.3f}. Mean confidence {conf.mean():.2f} vs accuracy {ok.mean():.2f}.",
         "- Accuracy on the most confident share of videos: " + ", ".join(f"{int(k * 100)}% -> {v:.3f}" for k, v in rc.items()) + ".",
         "- Reading: low-confidence videos could be given a default strategy instead of the predicted one.", ""]
-Path("docs/TRADEOFFS.md").write_text("\n".join(out) + "\n")
-print("wrote docs/TRADEOFFS.md")
+print("\n".join(out))
