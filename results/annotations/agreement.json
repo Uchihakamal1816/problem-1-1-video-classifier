@@ -1,0 +1,134 @@
+{
+  "pairwise": [
+    {
+      "pair": "claude vs teacher_qwen3vl4b",
+      "n": 90,
+      "agreement": 0.611,
+      "cohen_kappa": 0.55
+    },
+    {
+      "pair": "claude vs embedding_draft",
+      "n": 90,
+      "agreement": 0.578,
+      "cohen_kappa": 0.501
+    },
+    {
+      "pair": "teacher_qwen3vl4b vs embedding_draft",
+      "n": 90,
+      "agreement": 0.667,
+      "cohen_kappa": 0.606
+    }
+  ],
+  "claude_vs_teacher": [
+    [
+      5,
+      0,
+      0,
+      0,
+      0,
+      1,
+      1,
+      4,
+      1
+    ],
+    [
+      0,
+      1,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      6
+    ],
+    [
+      0,
+      0,
+      14,
+      0,
+      1,
+      0,
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      1,
+      2,
+      0,
+      0,
+      0,
+      0,
+      1
+    ],
+    [
+      1,
+      0,
+      0,
+      0,
+      6,
+      1,
+      1,
+      0,
+      0
+    ],
+    [
+      0,
+      1,
+      0,
+      0,
+      0,
+      7,
+      2,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      1
+    ],
+    [
+      2,
+      1,
+      1,
+      1,
+      0,
+      0,
+      1,
+      11,
+      1
+    ],
+    [
+      1,
+      0,
+      0,
+      0,
+      1,
+      2,
+      1,
+      0,
+      9
+    ]
+  ],
+  "classes": [
+    "talking_head",
+    "screen_or_slides",
+    "sports_action",
+    "gameplay",
+    "performance_stage",
+    "egocentric_handheld",
+    "static_scene",
+    "news_documentary",
+    "film_ad_animation"
+  ]
+}

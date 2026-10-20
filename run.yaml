@@ -12,10 +12,16 @@ run_commands:
   - "python src/main.py embed --models all --frames 8"
   # zero-shot + linear-probe benchmark on VideoMME domains; writes results/domain/n8_keyframe.json
   - "python src/main.py eval --models all --frames 8"
-  # classify a single video with the chosen model (PE-Core zero-shot)
-  - "python src/main.py predict data/videomme/videos/YPaLGP_xr-w.mp4"
+  # chunking classes: annotator agreement (Cohen's kappa) and consensus labels from committed label files
+  - "python src/main.py agree"
+  # side signals for the student: container/packet stats (no decode) + S3D motion
+  - "python src/main.py features"
+  # chunking-class student vs zero-shot, nested CV, on labels both annotators agree on
+  - "python src/main.py student --labels results/annotations/labels_agreed.csv --sets 'clip;clip+speech;clip+speech+packets;zs+speech+clip' --out results/student/student_agreed.json"
+  # deployed classifier: PE-Core zero-shot on 8 keyframes -> chunking class + its chunking strategy
+  - "python src/main.py predict data/videomme/videos/YPaLGP_xr-w.mp4 data/videomme/videos/4qYqPmIO0v0.mp4"
 
 test_commands:
   - "python -m pytest -q tests"
 
-notes: "Needs ffmpeg on PATH for the tests (synthetic clips). GPU optional but recommended (fp16, ~1.5 GB VRAM peak); CPU works, slower. Dataset download is 11.2 GB (retries on network errors, verifies SHA-256); model weights ~3.5 GB on first run. After downloads, all run_commands take ~5 min on an RTX 2050 (4 GB). embed is resumable (cached per video/model)."
+notes: "Teacher labels (Qwen3-VL-4B 4-bit, `python src/main.py teach`) are an offline step and are NOT re-run here; their output is committed in results/annotations/. Needs ffmpeg on PATH for the tests (synthetic clips). GPU optional but recommended (fp16, ~1.5 GB VRAM peak); CPU works, slower. Dataset download is 11.2 GB (retries on network errors, verifies SHA-256); model weights ~3.5 GB on first run. After downloads, all run_commands take ~5 min on an RTX 2050 (4 GB). embed is resumable (cached per video/model)."

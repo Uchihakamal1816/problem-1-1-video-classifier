@@ -23,6 +23,12 @@ from vclf.evaluate import macro_f1, paired_bootstrap_diff, pool_frames, probe_cv
 from vclf.models import ALL_MODELS, REGISTRY  # noqa: E402
 
 
+def class_prompts(cfg: dict) -> dict[str, list[str]]:
+    """Class -> prompt list, for both config styles: `name: [prompts]` (domain) and
+    `name: {strategy, prompts}` (chunking)."""
+    return {c: (v["prompts"] if isinstance(v, dict) else v) for c, v in cfg["classes"].items()}
+
+
 def _models(arg: str) -> list[str]:
     # "all" = the five lightweight encoders benchmarked by default; larger ones by name
     names = [m for m in REGISTRY if m != "pe-core-l14"] if arg == "all" else arg.split(",")
@@ -65,7 +71,7 @@ def cmd_eval(args) -> None:
         y = np.array([it.labels[target] for it in kept])
 
         enc = load_encoder(m, device=args.device, fp16=not args.fp32)
-        names, C = enc.class_embeddings(cfg["classes"])
+        names, C = enc.class_embeddings(class_prompts(cfg))
         zs = np.array(names)[zero_shot(X, C)]
         pr = probe_cv(X, y)
         labels = sorted(set(y))
@@ -151,7 +157,7 @@ def cmd_cascade(args) -> None:
     zc = [np.load(cache / "s3d" / f"{it.video_id}.npz") for it in kept]
 
     enc = load_encoder(args.clip_model, device=args.device)
-    names, C = enc.class_embeddings(cfg["classes"])
+    names, C = enc.class_embeddings(class_prompts(cfg))
     y = np.array([names.index(it.labels[target]) for it in kept])
     XA = np.stack([z["x"] for z in za])
     XB = np.stack([pool_frames(r["frame_emb"]) for r in rows])
@@ -248,7 +254,7 @@ def cmd_probe(args) -> None:
         if m not in cache:
             kept, rows = load_cached(Path(args.cache), m, args.frames, args.mode, items)
             enc = load_encoder(m, device=args.device)
-            names, C = enc.class_embeddings(cfg["classes"])
+            names, C = enc.class_embeddings(class_prompts(cfg))
             del enc
             torch.cuda.empty_cache()
             ids = [it.video_id for it in kept]
@@ -305,7 +311,7 @@ def cmd_annotate(args) -> None:
     draft_path = out / "chunking_draft.csv"
     cfg = yaml.safe_load(Path(args.chunk_config).read_text())
     class_names = list(cfg["classes"])
-    prompts = {c: spec["prompts"] for c, spec in cfg["classes"].items()}  # class -> prompt list
+    prompts = class_prompts(cfg)
 
     if args.validate:
         print(json.dumps(validate(draft_path, class_names), indent=2))
@@ -450,6 +456,44 @@ def cmd_student(args) -> None:
     print(f"\nwrote {out}")
 
 
+def cmd_agree(args) -> None:
+    """Inter-annotator agreement (Cohen's kappa) and consensus labels for training."""
+    import csv
+
+    from vclf.agreement import consensus, disagreement_matrix, pairwise, read_labels
+
+    classes = list(yaml.safe_load(Path(args.chunk_config).read_text())["classes"])
+    ann = Path(args.annotations)
+    claude = read_labels(ann / "labels_claude.csv")
+    teacher = read_labels(ann / "teacher_labels.csv")
+    draft = read_labels(ann / "chunking_draft.csv", col="draft_label")
+    human = read_labels(ann / "labels_human.csv")  # your checks: video_id,label (optional)
+    sources = {"claude": claude, "teacher_qwen3vl4b": teacher, "embedding_draft": draft}
+    if human:
+        sources["human"] = human
+    rows = pairwise(sources)
+    print(f"{'pair':<40}{'n':>4}{'agree':>8}{'kappa':>8}")
+    for r in rows:
+        print(f"{r['pair']:<40}{r['n']:>4}{r['agreement']:>8.3f}{r['cohen_kappa']:>8.3f}")
+
+    m = disagreement_matrix(claude, teacher, classes)
+    print("\nclaude (rows) vs teacher (cols):")
+    print(" " * 20 + "".join(f"{c[:6]:>7}" for c in classes))
+    for c, row in zip(classes, m):
+        print(f"{c:<20}" + "".join(f"{x:>7}" for x in row))
+
+    cons = consensus(claude, teacher, human)
+    out = ann / "labels_consensus.csv"
+    with out.open("w", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=["video_id", "label", "source"])
+        w.writeheader()
+        w.writerows(cons)
+    import collections
+    print("\nconsensus sources:", dict(collections.Counter(r["source"] for r in cons)))
+    (ann / "agreement.json").write_text(json.dumps({"pairwise": rows, "claude_vs_teacher": m.tolist(), "classes": classes}, indent=2))
+    print(f"wrote {out} and {ann / 'agreement.json'}")
+
+
 def cmd_sheets(args) -> None:
     from vclf.frames import contact_sheet, sample_frames
 
@@ -468,13 +512,20 @@ def cmd_predict(args) -> None:
 
     cfg = yaml.safe_load(Path(args.prompts).read_text())
     enc = load_encoder(args.model, device=args.device, fp16=not args.fp32)
-    names, C = enc.class_embeddings(cfg["classes"])
+    names, C = enc.class_embeddings(class_prompts(cfg))
+    strategies = {c: v.get("strategy", "") for c, v in cfg["classes"].items() if isinstance(v, dict)}
     for v in args.videos:
         s = sample_frames(v, n=args.frames, mode=args.mode)
         emb, _ = enc.encode_images(s.frames)
-        sims = (pool_frames(emb) @ C.T)
-        order = np.argsort(-sims)
-        print(f"{v}: " + ", ".join(f"{names[i]} {sims[i]:.3f}" for i in order[:3]))
+        sims = pool_frames(emb) @ C.T
+        prob = np.exp(100 * (sims - sims.max()))
+        prob /= prob.sum()
+        order = np.argsort(-prob)
+        top = names[order[0]]
+        print(f"{v}: {top} (p={prob[order[0]]:.2f}); next: "
+              + ", ".join(f"{names[i]} {prob[i]:.2f}" for i in order[1:3]))
+        if top in strategies:
+            print(f"  chunking strategy: {strategies[top]}")
 
 
 def main() -> None:
@@ -553,6 +604,11 @@ def main() -> None:
     frame_args(p)
     p.set_defaults(fn=cmd_student)
 
+    p = sub.add_parser("agree", help="annotator agreement (kappa) + consensus labels")
+    p.add_argument("--annotations", default="results/annotations")
+    p.add_argument("--chunk-config", default="configs/chunking_classes.yaml")
+    p.set_defaults(fn=cmd_agree)
+
     p = sub.add_parser("sheets", help="contact sheets for manual labelling")
     p.add_argument("--out", default="results/sheets")
     p.add_argument("--frames", type=int, default=8)
@@ -561,7 +617,7 @@ def main() -> None:
     p = sub.add_parser("predict", help="classify video files (zero-shot)")
     p.add_argument("videos", nargs="+")
     p.add_argument("--model", default="pe-core-b16", choices=ALL_MODELS)
-    p.add_argument("--prompts", default="configs/domain_prompts.yaml")
+    p.add_argument("--prompts", default="configs/chunking_classes.yaml")
     frame_args(p)
     p.set_defaults(fn=cmd_predict)
 
