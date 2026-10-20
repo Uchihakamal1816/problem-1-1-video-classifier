@@ -42,8 +42,8 @@ def _duration(container: av.container.InputContainer, stream: av.video.stream.Vi
     return 0.0
 
 
-def sample_frames(path: str | Path, n: int = 8, mode: str = "keyframe", max_side: int | None = 448) -> SampledFrames:
-    """Return n RGB frames sampled uniformly over the video.
+def sample_frames(path: str | Path, n: int = 8, mode: str = "keyframe", max_side: int | None = 448, times: list[float] | None = None) -> SampledFrames:
+    """Return n RGB frames sampled uniformly over the video (or at the given `times`, in seconds).
 
     max_side downsizes frames right after decode to keep memory flat on 4K inputs;
     the CLIP preprocess resizes again anyway.
@@ -59,7 +59,7 @@ def sample_frames(path: str | Path, n: int = 8, mode: str = "keyframe", max_side
 
         frames: list[Image.Image] = []
         stamps: list[float] = []
-        for t in uniform_timestamps(duration, n):
+        for t in (times if times is not None else uniform_timestamps(duration, n)):
             container.seek(int(t / tb), stream=stream, backward=True, any_frame=False)
             picked = None
             for frame in container.decode(stream):

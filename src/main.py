@@ -4,7 +4,8 @@
   python src/main.py prompt-eval                # score the class prompts on the DEV split
   python src/main.py eval                       # zero-shot + probe on all 90 videos, dev/test
   python src/main.py gallery                    # 2 frames + ground truth + predictions per video
-  python src/main.py predict video.mp4 ...      # class + chunking strategy for new videos
+  python src/main.py predict video.mp4 ...      # class + chunking strategy for new videos (--chunks: the chunks)
+  python src/main.py chunk-eval                 # run every class's chunker (VAD etc.) over the 90 videos
   python src/main.py sheets                     # ID-stamped contact sheets for labelling
 """
 from __future__ import annotations
@@ -201,6 +202,42 @@ def cmd_gallery(args) -> None:
     print(f"{len(pages)} pages in {out}; index {args.gallery_md}")
 
 
+def _embed_fn_for(enc):
+    """video path -> embed_fn(times) for the embedding-drift chunker (batched, low memory)."""
+    from vclf.frames import sample_frames
+
+    def for_path(path):
+        def embed(times):
+            out = []
+            for i in range(0, len(times), 32):
+                out.append(enc.encode_images(sample_frames(path, mode="keyframe", times=times[i : i + 32]).frames)[0])
+            return l2norm(np.concatenate(out))
+        return embed
+    return for_path
+
+
+def _print_chunks(plan) -> None:
+    for n in plan.notes:
+        print(f"  {n}")
+    print(f"  {len(plan.chunks)} chunks ({plan.used}); first 8:")
+    for c in plan.chunks[:8]:
+        print(f"    {c.start:7.1f} - {c.end:7.1f} s  ({c.length:4.1f} s, {c.n_frames:2d} frames, ends: {c.reason})")
+
+
+def cmd_chunk_eval(args) -> None:
+    from vclf.chunk_eval import run
+
+    cfg = yaml.safe_load(Path(args.chunk_config).read_text())
+    lab = {r["video_id"]: r["label"] for r in csv.DictReader(open(args.labels))}
+    items = sorted([it for it in _items(args) if it.video_id in lab], key=lambda it: it.video_id)
+    enc = load_encoder(MODEL, device=args.device) if args.with_encoder else None
+    summary = run(items, lab, cfg, Path(args.cache), Path(args.out), _embed_fn_for(enc) if enc else None)
+    print(f"{'class':<20}{'videos':>7}{'chunks/vid':>11}{'median s':>9}{'forced':>8}{'fallback':>9}{'cut-in-speech':>14}{'fixed same len':>15}{'speech ratio':>13}")
+    for c, d in summary.items():
+        print(f"{c:<20}{d['videos']:>7}{d['chunks_per_video']:>11}{d['median_chunk_s']:>9}{d['forced_cut_share']:>8}"
+              f"{d['fallback_videos']:>9}{str(d['cut_in_speech']):>14}{str(d['same_length_fixed_cut_in_speech']):>15}{d['speech_ratio_mean']:>13}")
+
+
 def cmd_predict(args) -> None:
     from vclf.frames import sample_frames
 
@@ -218,7 +255,12 @@ def cmd_predict(args) -> None:
         top = majors[g2m[order[0]]]
         print(f"{v}: {top} (best match: {gnames[order[0]]}, p={prob[order[0]]:.2f}); next: "
               + ", ".join(f"{gnames[i]} {prob[i]:.2f}" for i in order[1:3]))
-        print(f"  chunking strategy: {cfg['classes'][top]['strategy']}")
+        strat = cfg["classes"][top]["strategy"]
+        print(f"  chunking strategy: {strat['type']} - {strat['description']}")
+        if args.chunks:
+            from vclf.chunking import plan_chunks
+
+            _print_chunks(plan_chunks(v, strat, embed_fn=_embed_fn_for(enc)(v)))
 
 
 def cmd_sheets(args) -> None:
@@ -277,8 +319,15 @@ def main() -> None:
 
     p = sub.add_parser("predict", help="chunking class + strategy for video files")
     p.add_argument("videos", nargs="+")
+    p.add_argument("--chunks", action="store_true", help="also print the chunks (VAD / cuts / drift per the class strategy)")
     frame_args(p)
     p.set_defaults(fn=cmd_predict)
+
+    p = sub.add_parser("chunk-eval", help="run each class's chunker on the labelled videos; writes results/chunking")
+    p.add_argument("--labels", default="labels/chunking_labels_major.csv")
+    p.add_argument("--out", default="results/chunking")
+    p.add_argument("--with-encoder", action="store_true", help="also run the embedding-drift chunker (loads PE-Core-B)")
+    p.set_defaults(fn=cmd_chunk_eval)
 
     p = sub.add_parser("sheets", help="ID-stamped contact sheets for manual labelling")
     p.add_argument("--out", default="labels/sheets")

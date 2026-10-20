@@ -4,7 +4,18 @@
 # Not covered: wildlife / fixed-camera footage - the corpus has no such videos, so it cannot be validated here.
 classes:
   speech_led:
-    strategy:   # meaning is in the audio: cut at pauses in speech (Silero VAD)
+    strategy:
+      type: speech_pauses        # cut at VAD speech pauses; slide/shot changes add cut points
+      description: cut at speech pauses (auto-VAD), visual changes as extra cuts; long chunks, sparse frames
+      min_len: 20
+      max_len: 60
+      overlap: 1.0
+      min_pause: 0.5
+      scene_cut_threshold: 0.4
+      min_speech_ratio: 0.15     # below this the audio is not usable -> fallback
+      fps: 0.5
+      max_frames: 16
+      fallback: {type: scene_cuts, min_len: 20, max_len: 60, scene_cut_threshold: 0.4, fps: 0.5, max_frames: 16}
       boundary: vad_pauses
       min_pause_s: 0.6
       min_s: 20
@@ -32,7 +43,13 @@ classes:
       - a whiteboard animation with hand-drawn figures and words
       - an animated map or diagram with labels
   sports_gameplay:
-    strategy:   # continuous action: short overlapping windows, dense frames
+    strategy:
+      type: fixed
+      description: short overlapping windows, dense frames (motion carries the content)
+      length: 8
+      overlap: 2
+      fps: 3
+      max_frames: 24
       boundary: fixed
       target_s: 8
       overlap_s: 4
@@ -47,7 +64,17 @@ classes:
       - first-person video game gameplay with a minimap
       - a computer game screen with health bars and game menus
   performance_stage:
-    strategy:   # acts / songs: medium windows (VAD is unreliable on music and applause)
+    strategy:
+      type: audio_gaps           # quiet breaks between acts/songs, plus lighting/scene changes
+      description: cut at quiet audio gaps and scene changes between acts; medium-long chunks
+      min_len: 20
+      max_len: 30
+      overlap: 0
+      min_gap: 1.0
+      scene_cut_threshold: 0.4
+      fps: 1
+      max_frames: 16
+      fallback: {type: scene_cuts, min_len: 20, max_len: 30, scene_cut_threshold: 0.4, fps: 1, max_frames: 16}
       boundary: fixed
       target_s: 25
       overlap_s: 3
@@ -57,7 +84,18 @@ classes:
     - a talent show stage with performers and a judges' panel
     - a magic show or acrobatics on a stage under spotlights
   egocentric_handheld:
-    strategy:   # one shaky continuous shot: pixel change is a poor cue, so fixed windows
+    strategy:
+      type: drift                # cut where the frame embeddings move away from the current activity
+      description: cut when the activity changes (embedding drift); medium chunks
+      min_len: 10
+      max_len: 20
+      overlap: 2
+      sample_every: 3
+      window: 3
+      min_drop: 0.06
+      fps: 1
+      max_frames: 16
+      fallback: {type: fixed, length: 15, overlap: 3, fps: 1, max_frames: 16}
       boundary: fixed
       target_s: 15
       overlap_s: 3
@@ -68,7 +106,15 @@ classes:
     - a person walking down a street filmed with a handheld camera
     - a person doing an exercise or yoga outdoors
   film_ad_animation:
-    strategy:   # edited footage: cut at hard shot changes
+    strategy:
+      type: scene_cuts           # shots grouped into scenes
+      description: cut at shot/scene changes, group shots of one scene; one frame per second
+      min_len: 8
+      max_len: 30
+      overlap: 0
+      scene_cut_threshold: 0.4
+      fps: 1
+      max_frames: 16
       boundary: shot_cuts
       cut_thresh: 0.45
       min_s: 3
