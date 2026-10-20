@@ -1,0 +1,45 @@
+# Chunking classes and the chunking strategy each one selects.
+# Prompts are zero-shot text descriptions; each class vector = mean of its prompt vectors.
+# DRAFT: edit classes, prompts and strategies freely, then re-run `annotate`.
+classes:
+  talking_head:
+    strategy: transcript-aligned windows, split at speech pauses and topic changes
+    prompts:
+      - "a person talking to the camera in a lecture or interview"
+      - "a presenter speaking directly to an audience"
+      - "a podcast or talk show with people speaking"
+  screen_or_slides:
+    strategy: chunks split where the on-screen content changes (slide or window change)
+    prompts:
+      - "a screen recording of a computer desktop or software tutorial"
+      - "presentation slides or a document shown on a screen"
+  sports_action:
+    strategy: short fixed windows centred on play events
+    prompts:
+      - "athletes competing in a sports match"
+      - "a sports broadcast with fast camera motion"
+  gameplay:
+    strategy: chunks split at scene or level changes shown by the game interface
+    prompts:
+      - "a video game being played with an on-screen game interface"
+      - "first-person video game gameplay"
+  performance_stage:
+    strategy: chunks split at acts, songs or scene changes on stage
+    prompts:
+      - "a live stage performance in front of an audience"
+      - "a magic show or acrobatics on a stage"
+  egocentric_handheld:
+    strategy: activity segments, split where the activity changes
+    prompts:
+      - "a first-person handheld video of someone doing everyday activities"
+      - "a personal vlog recorded while walking around"
+  static_scene:
+    strategy: long shot-based chunks, since the scene changes slowly
+    prompts:
+      - "a slow scenic view of nature or wildlife"
+      - "a fixed camera view of a room or street that barely changes"
+  edited_multi_shot:
+    strategy: split at every shot boundary
+    prompts:
+      - "a movie or TV scene with many edited camera cuts"
+      - "a news broadcast with a studio and cut-away footage"

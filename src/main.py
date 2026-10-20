@@ -292,6 +292,57 @@ def cmd_probe(args) -> None:
     print(f"\nwrote {out}")
 
 
+def cmd_annotate(args) -> None:
+    """Draft chunking-class labels (zero-shot, two encoders) or validate a human-edited draft."""
+    import torch
+
+    from vclf.annotate import draft_rows, validate, write_csv
+    from vclf.evaluate import l2norm
+    from vclf.frames import contact_sheet, sample_frames
+    from vclf.models import load_encoder
+
+    out = Path(args.out)
+    draft_path = out / "chunking_draft.csv"
+    cfg = yaml.safe_load(Path(args.chunk_config).read_text())
+    class_names = list(cfg["classes"])
+    prompts = {c: spec["prompts"] for c, spec in cfg["classes"].items()}  # class -> prompt list
+
+    if args.validate:
+        print(json.dumps(validate(draft_path, class_names), indent=2))
+        return
+
+    items = [it for it in _items(args)]
+    domains = {it.video_id: it.labels.get("domain", "") for it in items}
+    ids = [it.video_id for it in items]
+    per_X, per_C = {}, {}
+    for m in args.models.split(","):
+        kept, rows = load_cached(Path(args.cache), m, args.frames, args.mode, items)
+        assert [k.video_id for k in kept] == ids, f"{m}: cache incomplete"
+        enc = load_encoder(m, device=args.device)
+        _, C = enc.class_embeddings(prompts)
+        per_C[m] = C
+        per_X[m] = l2norm(np.stack([pool_frames(r["frame_emb"]) for r in rows]))
+        del enc
+        torch.cuda.empty_cache()
+        print(f"scored with {m}", flush=True)
+
+    rows = draft_rows(ids, domains, per_X, per_C, class_names, args.min_conf, args.min_margin)
+    write_csv(rows, draft_path)
+    flagged = sum(1 for r in rows if r["flag"])
+    print(f"wrote {draft_path}: {len(rows)} videos, {flagged} flagged for review")
+    from collections import Counter
+    print("draft label counts:", dict(Counter(r["draft_label"] for r in rows).most_common()))
+
+    if not args.no_sheets:
+        sheets = out / "sheets"
+        sheets.mkdir(parents=True, exist_ok=True)
+        for it in items:
+            p = sheets / f"{it.video_id}.jpg"
+            if not p.exists():
+                contact_sheet(sample_frames(it.path, n=args.frames, mode="keyframe")).save(p, quality=80)
+        print(f"contact sheets in {sheets}")
+
+
 def cmd_sheets(args) -> None:
     from vclf.frames import contact_sheet, sample_frames
 
@@ -366,6 +417,17 @@ def main() -> None:
     p.add_argument("--threads", type=int, default=4, help="CPU threads for BLAS/torch")
     frame_args(p)
     p.set_defaults(fn=cmd_probe)
+
+    p = sub.add_parser("annotate", help="draft chunking-class labels; --validate scores your edits")
+    p.add_argument("--models", default="pe-core-b16,qwen3vl-emb-2b", help="two encoders vote")
+    p.add_argument("--chunk-config", default="configs/chunking_classes.yaml")
+    p.add_argument("--out", default="results/annotations")
+    p.add_argument("--min-conf", type=float, default=0.5)
+    p.add_argument("--min-margin", type=float, default=0.15)
+    p.add_argument("--no-sheets", action="store_true")
+    p.add_argument("--validate", action="store_true", help="score final_label column of the draft")
+    frame_args(p)
+    p.set_defaults(fn=cmd_annotate)
 
     p = sub.add_parser("sheets", help="contact sheets for manual labelling")
     p.add_argument("--out", default="results/sheets")
