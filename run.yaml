@@ -19,6 +19,8 @@ run_commands:
   - "python src/main.py --chunk-config configs/chunking_major.yaml eval --labels labels/chunking_labels_major.csv --out results/eval_major --results-md docs/RESULTS_MAJOR.md"
   # per-class chunkers (auto-VAD for speech-led) on the speech-led videos; writes results/chunking_speech
   - "python src/main.py --chunk-config configs/chunking_major.yaml chunk-eval --classes speech_led --out results/chunking_speech"
+  # accuracy / latency / size table, chunking-regret metric and calibration -> docs/TRADEOFFS.md
+  - "python scripts/tradeoff.py"
   # classify two videos: chunking class, probability and chunking strategy
   - "python src/main.py predict data/videomme/videos/YPaLGP_xr-w.mp4 data/videomme/videos/4qYqPmIO0v0.mp4"
   # same, with the chunks (class strategy: VAD pauses, shot cuts, windows, ...)
