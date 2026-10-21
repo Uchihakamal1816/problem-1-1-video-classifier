@@ -128,14 +128,14 @@ We benchmarked 7 visual foundation encoders on the same machine (separate runs, 
 
 ## 5. Custom Metric: Chunking Regret & Downstream Impact
 
-Standard classification accuracy treats all misclassifications identically. In production, misclassifying `speech_led` as `sports_gameplay` is the costliest confusion in our cost matrix, while confusing `speech_led` with `performance_stage` costs **0.35** (`performance_stage` vs `film_ad_animation`: **0.56**). In our data no speech video was predicted as sports; the observed errors are `speech_led` to `film_ad_animation` (6) and `film_ad_animation` to `speech_led` (3).
+Standard classification accuracy treats all misclassifications identically. In production, misclassifying `speech_led` as `sports_gameplay` is the costliest confusion in our cost matrix, while confusing `speech_led` with `performance_stage` costs **0.35** (`performance_stage` vs `film_ad_animation`: **0.56**). In our data no speech video was predicted as sports; the observed errors are `speech_led` to `film_ad_animation`  and `film_ad_animation` to `speech_led`
 Reason:I noticed that in the tradeoff between gpu computation(RTX 2050)and latency , i was forced to utilize only 8 frames for classifying,though our architecture was pretty good at classifying ,it often stucks with speech_led and film_ad_Animation because the only difference here is pov of video and both are interlinked.
 
-We designed and implemented **Chunking Regret**:
-$$
-\mathcal{R}(\hat{y}, y) = \operatorname{cost}\left(\operatorname{Strategy}_{\hat{y}}, \operatorname{Strategy}_{y}\right)
-$$
+We define **Chunking Regret** as:
 
+$$
+\mathcal{R}(\hat{y}, y) = \text{cost}\left(\text{Strategy}_{\hat{y}}, \text{Strategy}_{y}\right)
+$$
 | Predictor Model | Raw Accuracy | Chunking Regret [95% CI] | Wasted Compute Ratio | Skill Score vs Majority |
 |---|---|---|---|---|
 | **Zero-shot (All 90)** | **0.844** | **0.084 [0.04, 0.13]** | **0.012** | **0.81** |
