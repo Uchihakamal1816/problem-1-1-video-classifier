@@ -5,12 +5,13 @@
 # Adaptive Multimodal Video Classifier for Semantic Chunking
 **Author:** Sai Kamal Nannuri (`Uchihakamal1816`) • **Track:** Part 1, Problem 1.1
 
-[![Python](https://img.shields.io/badge/Python-3.10+-3776AB.svg?logo=python&logoColor=white)](#)
-[![Model](https://img.shields.io/badge/Encoder-PE--Core--B%2F16%20(94M)-indigo.svg)](#)
-[![Zero-Shot Accuracy](https://img.shields.io/badge/Accuracy-84.4%25%20%5B0.77%2C%200.91%5D-brightgreen.svg)](#)
-[![Inference Latency](https://img.shields.io/badge/Keyframe%20Encode-59ms%20(p90%2069ms)-blue.svg)](#)
-[![Cohen Kappa](https://img.shields.io/badge/Human--AI%20Kappa-κ%20%3D%200.893-purple.svg)](#)
-[![Tests](https://img.shields.io/badge/Tests-Passing-success.svg)](#)
+![Python](https://img.shields.io/badge/Python-3.10+-3776AB.svg?logo=python&logoColor=white)
+![Model](https://img.shields.io/badge/Encoder-PE--Core--B%2F16%20(94M)-indigo.svg)
+![Zero-shot accuracy, all 90](https://img.shields.io/badge/Zero--shot%20acc.%20(all%2090)-84.4%25%20%5B0.77%2C%200.91%5D-brightgreen.svg)
+![Zero-shot accuracy, test 30](https://img.shields.io/badge/Zero--shot%20acc.%20(test%2030)-73.3%25%20%5B0.57%2C%200.87%5D-yellowgreen.svg)
+![Inference Latency](https://img.shields.io/badge/Keyframe%20Encode-66ms%20(p90%2069ms)-blue.svg)
+![Cohen Kappa](https://img.shields.io/badge/Human--AI%20Kappa-κ%20%3D%200.893-purple.svg)
+![Tests](https://img.shields.io/badge/Tests-Passing-success.svg)
 
 [📖 Read the Full Technical Write-up (docs/README.md)](docs/README.md) • [📊 Detailed Numerical Results (docs/result.md)](docs/result.md) • [🖼️ Visual Contact Sheets (docs/GALLERY.md)](docs/GALLERY.md)
 
@@ -20,10 +21,10 @@
 
 ## Executive Summary
 
-Standard video indexing and multimodal RAG systems slice videos using rigid, uniform 10-second windows. This one-size-fits-all approach truncates speech mid-sentence (**66% of fixed cuts fall inside active speech**) and breaks cinematic continuity.
+Standard video indexing and multimodal RAG systems slice videos using rigid, uniform 10-second windows. This one-size-fits-all approach truncates speech mid-sentence (on our speech-led videos, **66% of cuts from fixed windows of the same average length, ~41 s, land inside active speech**) and breaks cinematic continuity.
 
 This repository provides an ultra-lightweight, 2-stage adaptive video classification and chunking pipeline:
-1. **Classifier**: A frozen **PE-Core-B/16** vision-language encoder processes 8 sparse keyframes in **~59 ms** (<900 MiB VRAM), classifying videos into **5 major chunking classes** with **84.4% zero-shot accuracy** (dev: 90.0%, test: 73.3%, linear probe: 81.1%).
+1. **Classifier**: A frozen **PE-Core-B/16** vision-language encoder processes 8 sparse keyframes in **~66 ms** (<900 MiB VRAM), classifying videos into **5 major chunking classes** with **84.4% zero-shot accuracy** (dev: 90.0%, test: 73.3%, linear probe: 81.1%).
 2. **Dynamic Chunking Engine**: Dynamically routes videos to class-specific chunking strategies:
    - **`speech_led`** (39 videos): **Silero Voice Activity Detection** cuts at speech pauses $\ge 0.5$s, slashing cuts inside speech to **18%**.
    - **`sports_gameplay`** (19 videos): Fixed 8s rolling windows (2s overlap, 3 fps).
@@ -46,9 +47,9 @@ This repository provides an ultra-lightweight, 2-stage adaptive video classifica
 
 ## Key Results & Trade-Offs
 
-- **Pareto Optimal Encoder**: Compared 7 vision encoders. `PE-Core-B/16` achieves the accuracy ceiling (81.1% probe CV) at only **59 ms** encode time. Massive models like `Qwen3-VL-2B` are **11x slower** (661 ms) with no statistical gain.
-- **Human Label Validation**: A human labeller annotated all 90 videos, achieving **92.2% raw agreement** and **$\kappa = 0.893$ Cohen's kappa** against AI labels.
-- **Custom Metric (Chunking Regret)**: We formulated a compute-weighted regret metric $\mathcal{R}(\hat{y}, y)$ pricing misclassifications by downstream token waste. Zero-shot achieves **0.084 regret** (Skill score **0.81** vs. majority baseline).
+- **Chosen Encoder**: Compared 7 vision encoders. `PE-Core-B/16` achieves the accuracy ceiling (81.1% probe CV) at only **59 ms** encode time (median of the 7-encoder benchmark runs; 66 ms in a separate live measurement). Massive models like `Qwen3-VL-2B` are **11x slower** (661 ms) with no statistical gain.
+- **Human Label Validation**: A human labeller checked all 90 videos (not blind: the sheet showed the AI labels and the predictions), achieving **92.2% raw agreement** and **$\kappa = 0.893$ Cohen's kappa** against AI labels.
+- **Custom Metric (Chunking Regret)**: We formulated a regret metric $\mathcal{R}(\hat{y}, y)$ pricing misclassifications by how far apart the two chunking strategies are (frames per minute and cut signal). Zero-shot achieves **0.084 regret** (Skill score **0.81** vs. majority baseline).
 
 ---
 
@@ -93,7 +94,7 @@ problem-1-1-video-classifier/
 ├── configs/
 │   └── chunking_major.yaml     # 5 major class definitions & chunking parameters
 ├── docs/
-│   ├── README.md               # 2-Page technical research write-up
+│   ├── README.md               # Technical write-up
 │   ├── result.md               # Detailed evaluation report & metrics
 │   ├── GALLERY.md              # Visual contact sheets for all 90 videos
 │   ├── architecture.svg        # Architecture diagram (SVG)
@@ -111,7 +112,8 @@ problem-1-1-video-classifier/
 │   ├── main.py                 # CLI entrypoint (embed, eval, chunk-eval, predict)
 │   └── vclf/                   # Core modular library
 │       ├── frames.py           # Sparse keyframe extraction via PyAV
-│       ├── embed.py            # OpenCLIP PE-Core-B/16 wrapper
+│       ├── models.py           # OpenCLIP PE-Core-B/16 wrapper
+│       ├── embed.py            # decode + embed + cache
 │       ├── chunking.py         # Multi-strategy segmenter (VAD, cuts, drift)
 │       ├── vad.py              # Silero VAD pause detector
 │       └── metrics.py          # Chunking regret & calibration

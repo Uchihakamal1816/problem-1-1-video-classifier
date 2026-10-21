@@ -5,12 +5,12 @@
 # Adaptive Multimodal Video Chunking via Vision-Language Classification
 **Author:** Sai Kamal Nannuri (`Uchihakamal1816`) • **Domain:** Video Processing, Multimodal RAG & Foundation Models
 
-[![License](https://img.shields.io/badge/License-Proprietary%20Screening-blue.svg)](#)
-[![Python](https://img.shields.io/badge/Python-3.10+-3776AB.svg?logo=python&logoColor=white)](#)
-[![Model](https://img.shields.io/badge/Encoder-PE--Core--B%2F16%20(94M)-indigo.svg)](#)
-[![Zero-Shot Accuracy](https://img.shields.io/badge/Accuracy-84.4%25%20%5B0.77%2C%200.91%5D-brightgreen.svg)](#)
-[![Inference Latency](https://img.shields.io/badge/Encode%20Latency-59ms%20(p90%2069ms)-blue.svg)](#)
-[![Cohen Kappa](https://img.shields.io/badge/Human--AI%20Kappa-κ%20%3D%200.893-purple.svg)](#)
+![Python](https://img.shields.io/badge/Python-3.10+-3776AB.svg?logo=python&logoColor=white)
+![Model](https://img.shields.io/badge/Encoder-PE--Core--B%2F16%20(94M)-indigo.svg)
+![Zero-shot accuracy, all 90](https://img.shields.io/badge/Zero--shot%20acc.%20(all%2090)-84.4%25%20%5B0.77%2C%200.91%5D-brightgreen.svg)
+![Zero-shot accuracy, test 30](https://img.shields.io/badge/Zero--shot%20acc.%20(test%2030)-73.3%25%20%5B0.57%2C%200.87%5D-yellowgreen.svg)
+![Inference Latency](https://img.shields.io/badge/Encode%20Latency-66ms%20(p90%2069ms)-blue.svg)
+![Cohen Kappa](https://img.shields.io/badge/Human--AI%20Kappa-κ%20%3D%200.893-purple.svg)
 
 </div>
 
@@ -19,12 +19,12 @@
 ## 1. Problem Formulation: Why One-Size-Fits-All Chunking Fails
 
 Standard video retrieval and multimodal LLM indexing pipelines apply uniform, fixed-window chunking (e.g., rigid 10-second intervals). This naive strategy fails catastrophically across diverse video genres:
-- **Speech & Lectures**: Rigid cuts slice mid-sentence, destroying semantic context and speaker coherence (causing speech-cut rates as high as **66%**).
+- **Speech & Lectures**: Rigid cuts slice mid-sentence, destroying semantic context and speaker coherence (on our speech-led videos, **66%** of cuts from fixed windows of the same average length, ~41 s, land inside speech).
 - **Films & Narratives**: Fixed cuts split continuous cinematic shots or bridge unnatural scene transitions, generating blurry hybrid frames.
 - **Sports & Action**: Uniform chunks miss dynamic high-motion bursts while over-indexing dead game intervals.
 
 **Our Solution**: An ultra-fast, lightweight 2-stage pipeline:
-1. **Classifier Stage**: A frozen vision-language encoder classifies incoming video into one of **5 major chunking classes** in **~59 ms** using 8 sparse keyframes.
+1. **Classifier Stage**: A frozen vision-language encoder classifies incoming video into one of **5 major chunking classes** in **~66 ms** using 8 sparse keyframes.
 2. **Chunking Engine Stage**: Dynamically routes the video to a class-tailored segmenter (e.g., **Silero Voice Activity Detection** for speech, shot-boundary detection for film, embedding drift for egocentric motion).
 
 ---
@@ -33,17 +33,17 @@ Standard video retrieval and multimodal LLM indexing pipelines apply uniform, fi
 
 <div align="center">
 
-### Interactive Pipeline Flow
-*A high-throughput 2-tier architecture running on CPU or low-end GPU (<1 GB VRAM):*
+### Pipeline Flow
+*A 2-tier architecture measured on a 4 GB laptop GPU (<1 GB VRAM):*
 
 ```
-[Raw Input Video] (VideoMME, Arbitrary Length, 1080p/720p)
+[Raw Input Video] (Video-MME; 41 s to 59 min in our sample)
          │
          ▼
 [Stage 1: Sparse Keyframe Decode] ──► 8 evenly spaced keyframes via PyAV (~150ms, no full decode)
          │
          ▼
-[Stage 2: Frozen PE-Core-B/16] ────► 94M parameter image tower, fp16 (~59ms, 899 MiB VRAM)
+[Stage 2: Frozen PE-Core-B/16] ────► 94M parameter image tower, fp16 (~66ms, 899 MiB VRAM)
          │
          ▼
 [Stage 3: 5-Class Classifier] ─────► Zero-shot prompt ensemble / Linear Probe (84.4% accuracy)
@@ -96,7 +96,7 @@ Evaluated across all 90 videos and on stratified 60-dev / 30-test splits with 95
 <details>
 <summary><b>👥 Human vs. AI Label Check & Cohen's Kappa Analysis</b></summary>
 
-To guard against AI hallucination in ground-truth labels, a human labeller independently annotated all 90 videos following `docs/labelling_guide.md`:
+A human labeller checked all 90 videos. The sheet showed the AI label and the zero-shot prediction next to each video, so this measures agreement between label sets, not a blind inter-rater score:
 
 | Comparison Pair | Evaluated Set | Raw Agreement | Cohen's Kappa ($\kappa$) | Verdict |
 |---|---|---|---|---|
@@ -112,7 +112,7 @@ To guard against AI hallucination in ground-truth labels, a human labeller indep
 
 ## 4. Accuracy, Latency & Model Size Trade-Off
 
-We benchmarked 7 visual foundation encoders on identical hardware to identify the true Pareto frontier:
+We benchmarked 7 visual foundation encoders on the same machine (separate runs, so latencies are rough) to find the accuracy/latency frontier:
 
 | Vision Encoder | Image Parameters | Encode Latency (8 frames) | Probe Accuracy [95% CI] | Probe Macro-F1 | Status |
 |---|---|---|---|---|---|
@@ -120,17 +120,17 @@ We benchmarked 7 visual foundation encoders on identical hardware to identify th
 | **MobileCLIP2-S2** | 35.7 M | **87 ms** | 0.789 [0.70, 0.88] | 0.774 | Mid-tier |
 | **MobileCLIP2-B** | 86.3 M | **50 ms** | 0.778 [0.69, 0.86] | 0.778 | Sub-optimal |
 | **SigLIP2-B/16** | 92.9 M | **53 ms** | 0.789 [0.71, 0.87] | 0.798 | Strong baseline |
-| **PE-Core-B/16 (Chosen)** | **93.7 M** | **59 ms** | **0.811 [0.73, 0.89]** | **0.820** | **Pareto Optimum** |
+| **PE-Core-B/16 (Chosen)** | **93.7 M** | **59 ms** | **0.811 [0.73, 0.89]** | **0.820** | **Highest accuracy among the fast encoders** |
 | **PE-Core-L/14** | 317.2 M | 417 ms | 0.811 [0.73, 0.89] | 0.819 | 7x slower, no gain |
 | **Qwen3-VL-Embedding-2B** | 2127.5 M | 661 ms | 0.811 [0.73, 0.89] | 0.778 | 11x slower, no gain |
 
-> **Key Takeaway**: `PE-Core-B/16` achieves the peak accuracy frontier at only **59 ms encode time** and **899 MiB peak VRAM**. Giant multimodal models like `Qwen3-VL-2B` are 11x slower without any statistical accuracy improvement.
+> **Key Takeaway**: `PE-Core-B/16` achieves the peak accuracy frontier at only **59 ms encode time** (benchmark-run median; 66 ms live) and **899 MiB peak VRAM**. Giant multimodal models like `Qwen3-VL-2B` are 11x slower without any statistical accuracy improvement.
 
 ---
 
 ## 5. Custom Metric: Chunking Regret & Downstream Impact
 
-Standard classification accuracy treats all misclassifications identically. In production, misclassifying `speech_led` as `sports_gameplay` is catastrophic (creates 227 fragmented 8s chunks, bloating downstream LLM vector indexing by **9x**), while confusing `performance_stage` with `film_ad_animation` has negligible downstream cost.
+Standard classification accuracy treats all misclassifications identically. In production, misclassifying `speech_led` as `sports_gameplay` is the costliest confusion in our cost matrix (**1.00**: dense 8 s windows send ~240 frames/min versus ~25 for speech, roughly **10x** more frames, and cut across sentences), while confusing `speech_led` with `performance_stage` costs **0.35** (`performance_stage` vs `film_ad_animation`: **0.56**). In our data no speech video was predicted as sports; the observed errors are `speech_led` to `film_ad_animation` (6) and `film_ad_animation` to `speech_led` (3).
 
 We designed and implemented **Chunking Regret**:
 $$\mathcal{R}(\hat{y}, y) = \text{cost}(\text{Strategy}_{\hat{y}}, \text{Strategy}_y)$$
@@ -142,7 +142,7 @@ $$\mathcal{R}(\hat{y}, y) = \text{cost}(\text{Strategy}_{\hat{y}}, \text{Strateg
 | **Probe (Scored on Test)** | **0.867** | **0.090 [0.02, 0.18]** | **0.005** | **0.79** |
 
 ### Downstream Chunking Quality:
-- **Silero VAD Speech Pause Cuts**: Slices inside active speech only **18%** of the time (vs. **66%** under standard fixed windows).
+- **Silero VAD Speech Pause Cuts**: Slices inside active speech only **18%** of the time (vs. **66%** under fixed windows of the same average length).
 - **Processing Throughput**: Auto-VAD processes audio at **~77x real-time**; shot-boundary detection runs at **~486x real-time** on CPU.
 
 ---

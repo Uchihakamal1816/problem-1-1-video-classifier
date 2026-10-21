@@ -67,7 +67,7 @@
   <!-- Title Banner -->
   <rect x="30" y="20" width="1600" height="65" rx="12" fill="url(#headerGrad)" stroke="#334155" stroke-width="1.5" filter="url(#cardShadow)"/>
   <text x="830" y="45" font-size="20" font-weight="700" fill="#F8FAFC" text-anchor="middle" letter-spacing="0.5">Video Classifier &amp; Adaptive Chunking Architecture (Task 1)</text>
-  <text x="830" y="68" font-size="12" font-weight="400" fill="#94A3B8" text-anchor="middle">PyAV Sparse Decoder (~150ms)  •  Frozen PE-Core-B/16 (94M, fp16, ~59ms, 899MB)  •  5-Class Dynamic Chunking Engine  •  Chunking Regret Metric</text>
+  <text x="830" y="68" font-size="12" font-weight="400" fill="#94A3B8" text-anchor="middle">PyAV Sparse Decoder (~150ms)  •  Frozen PE-Core-B/16 (94M, fp16, ~66ms, 899 MiB)  •  5-Class Dynamic Chunking Engine  •  Chunking Regret Metric</text>
 
   <!-- ================= STAGE 1 CONTAINER ================= -->
   <rect x="30" y="105" width="260" height="895" rx="12" fill="#131B2E" stroke="#1E293B" stroke-width="1.5" stroke-dasharray="6,4"/>
@@ -78,9 +78,9 @@
   <g transform="translate(45, 160)" filter="url(#cardShadow)">
     <rect width="230" height="85" rx="10" fill="url(#cardGradDark)" stroke="#38BDF8" stroke-width="1.5"/>
     <text x="115" y="25" font-size="13" font-weight="700" fill="#F8FAFC" text-anchor="middle">Input Raw Video</text>
-    <text x="115" y="44" font-size="11" fill="#94A3B8" text-anchor="middle">Arbitrary length (1s to 2h+)</text>
+    <text x="115" y="44" font-size="11" fill="#94A3B8" text-anchor="middle">41 s to 59 min in our sample</text>
     <rect x="25" y="55" width="180" height="20" rx="10" fill="#1E3A8A" fill-opacity="0.4"/>
-    <text x="115" y="69" font-size="10" font-weight="600" fill="#93C5FD" text-anchor="middle">MP4 / MKV / WebM / AVI</text>
+    <text x="115" y="69" font-size="10" font-weight="600" fill="#93C5FD" text-anchor="middle">MP4 (Video-MME)</text>
   </g>
 
   <!-- Node: PyAV Decoder -->
@@ -134,9 +134,9 @@
     <text x="140" y="42" font-size="11" font-weight="600" fill="#60A5FA" text-anchor="middle">Vision Transformer Image Tower</text>
     
     <rect x="15" y="52" width="250" height="24" rx="6" fill="#1E3A8A" fill-opacity="0.5"/>
-    <text x="140" y="68" font-size="10.5" font-weight="600" fill="#BFDBFE" text-anchor="middle">93.7M Params (fp16) • 899MB VRAM</text>
+    <text x="140" y="68" font-size="10.5" font-weight="600" fill="#BFDBFE" text-anchor="middle">93.7M Params (fp16) • 899 MiB VRAM</text>
     
-    <text x="15" y="94" font-size="10.5" fill="#CBD5E1">• Encode Latency: <b>~59ms</b> (p90: 69ms)</text>
+    <text x="15" y="94" font-size="10.5" fill="#CBD5E1">• Encode Latency: <tspan font-weight="700">~66ms</tspan> (p90: 69ms)</text>
     <text x="15" y="112" font-size="10.5" fill="#CBD5E1">• Evaluates 8 frames simultaneously</text>
     <text x="15" y="130" font-size="10" fill="#94A3B8">• 7-11x faster than PE-Core-L / Qwen3-VL</text>
   </g>
@@ -192,13 +192,13 @@
     <rect width="560" height="120" rx="10" fill="url(#blueCard)" stroke="#38BDF8" stroke-width="2"/>
     <rect x="15" y="12" width="105" height="22" rx="6" fill="#0284C7"/>
     <text x="67" y="27" font-size="11" font-weight="700" fill="#FFFFFF" text-anchor="middle">speech_led</text>
-    <text x="130" y="27" font-size="11.5" font-weight="600" fill="#7DD3FC">Silero VAD (39/90 videos, 75% speech corpus)</text>
-    <rect x="420" y="12" width="125" height="22" rx="6" fill="#0369A1" fill-opacity="0.6"/>
-    <text x="482" y="27" font-size="10" font-weight="600" fill="#BAE6FD" text-anchor="middle">pauses ≥ 0.5s</text>
+    <text x="130" y="27" font-size="10.5" font-weight="600" fill="#7DD3FC">Silero VAD (39/90 videos, 75% speech)</text>
+    <rect x="435" y="12" width="115" height="22" rx="6" fill="#0369A1" fill-opacity="0.6"/>
+    <text x="492" y="27" font-size="9.5" font-weight="600" fill="#BAE6FD" text-anchor="middle">pauses ≥ 0.5s</text>
 
-    <text x="15" y="54" font-size="11" fill="#E0F2FE">• <b>Segment Bounds:</b> 20-60s (target 40s)  |  <b>Overlap:</b> 1.0s  |  <b>Sampling:</b> 0.5 fps (max 16 frames)</text>
-    <text x="15" y="73" font-size="11" fill="#E0F2FE">• <b>Boundary Logic:</b> Cuts at speech pauses; scene cut on pause adds weight; forced cut at 60s</text>
-    <text x="15" y="92" font-size="11" fill="#BAE6FD">• <b>Fallback:</b> Falls back to scene cuts if speech ratio &lt; 15% (3/39 videos)</text>
+    <text x="15" y="54" font-size="11" fill="#E0F2FE">• <tspan font-weight="700">Segment Bounds:</tspan> 20-60s (target 40s)  |  <tspan font-weight="700">Overlap:</tspan> 1.0s  |  <tspan font-weight="700">Sampling:</tspan> 0.5 fps (max 16 frames)</text>
+    <text x="15" y="73" font-size="11" fill="#E0F2FE">• <tspan font-weight="700">Boundary Logic:</tspan> Cuts at speech pauses; scene cut on pause adds weight; forced cut at 60s</text>
+    <text x="15" y="92" font-size="11" fill="#BAE6FD">• <tspan font-weight="700">Fallback:</tspan> Falls back to scene cuts if speech ratio &lt; 15% (3/39 videos)</text>
     <rect x="15" y="98" width="530" height="16" rx="4" fill="#0C4A6E" fill-opacity="0.5"/>
     <text x="280" y="110" font-size="10" font-weight="600" fill="#38BDF8" text-anchor="middle">Result: Cuts inside speech reduced from 66% (fixed baseline) → 18% (VAD chunker)</text>
   </g>
@@ -208,13 +208,13 @@
     <rect width="560" height="110" rx="10" fill="url(#amberCard)" stroke="#F59E0B" stroke-width="2"/>
     <rect x="15" y="12" width="135" height="22" rx="6" fill="#D97706"/>
     <text x="82" y="27" font-size="11" font-weight="700" fill="#FFFFFF" text-anchor="middle">sports_gameplay</text>
-    <text x="160" y="27" font-size="11.5" font-weight="600" fill="#FDE68A">Fixed-Window Segmenter (19/90 videos)</text>
-    <rect x="420" y="12" width="125" height="22" rx="6" fill="#B45309" fill-opacity="0.6"/>
-    <text x="482" y="27" font-size="10" font-weight="600" fill="#FEF3C7" text-anchor="middle">Fixed 8.0s Windows</text>
+    <text x="160" y="27" font-size="10.5" font-weight="600" fill="#FDE68A">Fixed-Window Segmenter (19/90 videos)</text>
+    <rect x="435" y="12" width="115" height="22" rx="6" fill="#B45309" fill-opacity="0.6"/>
+    <text x="492" y="27" font-size="9.5" font-weight="600" fill="#FEF3C7" text-anchor="middle">Fixed 8.0s Windows</text>
 
-    <text x="15" y="54" font-size="11" fill="#FEF3C7">• <b>Segment Bounds:</b> Rigid 8s windows  |  <b>Overlap:</b> 2.0s  |  <b>Sampling:</b> 3.0 fps (max 24 frames)</text>
-    <text x="15" y="73" font-size="11" fill="#FEF3C7">• <b>Dynamics:</b> Captures high-frequency player kinematics, ball trajectory, HUD &amp; minimap updates</text>
-    <text x="15" y="94" font-size="10" fill="#FDE68A">• <b>Forced Cuts:</b> 0%  |  Produces ~227 chunks/video (motion carries the content)</text>
+    <text x="15" y="54" font-size="11" fill="#FEF3C7">• <tspan font-weight="700">Segment Bounds:</tspan> Rigid 8s windows  |  <tspan font-weight="700">Overlap:</tspan> 2.0s  |  <tspan font-weight="700">Sampling:</tspan> 3.0 fps (max 24 frames)</text>
+    <text x="15" y="73" font-size="11" fill="#FEF3C7">• <tspan font-weight="700">Dynamics:</tspan> Captures fast player motion, ball trajectory, HUD &amp; minimap updates</text>
+    <text x="15" y="94" font-size="10" fill="#FDE68A">• <tspan font-weight="700">Forced Cuts:</tspan> 0%  |  Produces ~227 chunks/video (motion carries the content)</text>
   </g>
 
   <!-- Lane 3: film_ad_animation -->
@@ -222,13 +222,13 @@
     <rect width="560" height="110" rx="10" fill="url(#roseCard)" stroke="#F43F5E" stroke-width="2"/>
     <rect x="15" y="12" width="140" height="22" rx="6" fill="#E11D48"/>
     <text x="85" y="27" font-size="11" font-weight="700" fill="#FFFFFF" text-anchor="middle">film_ad_animation</text>
-    <text x="165" y="27" font-size="11.5" font-weight="600" fill="#FECDD3">Shot / Scene Cut Engine (16/90 videos)</text>
-    <rect x="420" y="12" width="125" height="22" rx="6" fill="#9F1239" fill-opacity="0.6"/>
-    <text x="482" y="27" font-size="10" font-weight="600" fill="#FFE4E6" text-anchor="middle">Hist Dist &gt; 0.40</text>
+    <text x="165" y="27" font-size="10.5" font-weight="600" fill="#FECDD3">Shot / Scene Cut Engine (16/90 videos)</text>
+    <rect x="435" y="12" width="115" height="22" rx="6" fill="#9F1239" fill-opacity="0.6"/>
+    <text x="492" y="27" font-size="9.5" font-weight="600" fill="#FFE4E6" text-anchor="middle">Hist Dist &gt; 0.40</text>
 
-    <text x="15" y="54" font-size="11" fill="#FFE4E6">• <b>Segment Bounds:</b> 8-30s  |  <b>Overlap:</b> 0s  |  <b>Sampling:</b> 1.0 fps (max 16 frames)</text>
-    <text x="15" y="73" font-size="11" fill="#FFE4E6">• <b>Boundary Logic:</b> Cuts at cinematic shot transitions; clusters shots into coherent scenes</text>
-    <text x="15" y="94" font-size="10" fill="#FDA4AF">• <b>Forced Cuts:</b> 23% (sparse keyframe fallback at max_len 30s)</text>
+    <text x="15" y="54" font-size="11" fill="#FFE4E6">• <tspan font-weight="700">Segment Bounds:</tspan> 8-30s  |  <tspan font-weight="700">Overlap:</tspan> 0s  |  <tspan font-weight="700">Sampling:</tspan> 1.0 fps (max 16 frames)</text>
+    <text x="15" y="73" font-size="11" fill="#FFE4E6">• <tspan font-weight="700">Boundary Logic:</tspan> Cuts at cinematic shot transitions; clusters shots into coherent scenes</text>
+    <text x="15" y="94" font-size="10" fill="#FDA4AF">• <tspan font-weight="700">Forced Cuts:</tspan> 23% (sparse keyframe fallback at max_len 30s)</text>
   </g>
 
   <!-- Lane 4: egocentric_handheld -->
@@ -236,14 +236,14 @@
     <rect width="560" height="120" rx="10" fill="url(#emeraldCard)" stroke="#10B981" stroke-width="2"/>
     <rect x="15" y="12" width="155" height="22" rx="6" fill="#059669"/>
     <text x="92" y="27" font-size="11" font-weight="700" fill="#FFFFFF" text-anchor="middle">egocentric_handheld</text>
-    <text x="180" y="27" font-size="11.5" font-weight="600" fill="#A7F3D0">Embedding Drift Engine (10/90 videos)</text>
-    <rect x="420" y="12" width="125" height="22" rx="6" fill="#065F46" fill-opacity="0.6"/>
-    <text x="482" y="27" font-size="10" font-weight="600" fill="#D1FAE5" text-anchor="middle">Drift Δ &gt; 0.06</text>
+    <text x="180" y="27" font-size="10.5" font-weight="600" fill="#A7F3D0">Embedding Drift Engine (10/90 videos)</text>
+    <rect x="435" y="12" width="115" height="22" rx="6" fill="#065F46" fill-opacity="0.6"/>
+    <text x="492" y="27" font-size="9.5" font-weight="600" fill="#D1FAE5" text-anchor="middle">Drift Δ &gt; 0.06</text>
 
-    <text x="15" y="54" font-size="11" fill="#D1FAE5">• <b>Segment Bounds:</b> 10-20s (median 17s)  |  <b>Overlap:</b> 2.0s  |  <b>Sampling:</b> 1.0 fps (max 16 frames)</text>
-    <text x="15" y="73" font-size="11" fill="#D1FAE5">• <b>Activity Detection:</b> Sample every 3s, sliding window 3; cut where embedding diverges</text>
-    <text x="15" y="92" font-size="10.5" fill="#A7F3D0">• <b>Application:</b> Detects task boundaries in hands cooking, tabletop crafts, outdoor locomotion</text>
-    <text x="15" y="108" font-size="10" fill="#6EE7B7">• <b>Fallback:</b> Fixed 15s windows if encoder offline (9% forced cuts)</text>
+    <text x="15" y="54" font-size="11" fill="#D1FAE5">• <tspan font-weight="700">Segment Bounds:</tspan> 10-20s (median 17s)  |  <tspan font-weight="700">Overlap:</tspan> 2.0s  |  <tspan font-weight="700">Sampling:</tspan> 1.0 fps (max 16 frames)</text>
+    <text x="15" y="73" font-size="11" fill="#D1FAE5">• <tspan font-weight="700">Activity Detection:</tspan> Sample every 3s, sliding window 3; cut where embedding diverges</text>
+    <text x="15" y="92" font-size="10.5" fill="#A7F3D0">• <tspan font-weight="700">Application:</tspan> Detects task boundaries in hands cooking, tabletop crafts, outdoor locomotion</text>
+    <text x="15" y="108" font-size="10" fill="#6EE7B7">• <tspan font-weight="700">Fallback:</tspan> Fixed 15s windows if encoder offline (9% forced cuts)</text>
   </g>
 
   <!-- Lane 5: performance_stage -->
@@ -251,19 +251,19 @@
     <rect width="560" height="110" rx="10" fill="url(#purpleCard)" stroke="#A855F7" stroke-width="2"/>
     <rect x="15" y="12" width="145" height="22" rx="6" fill="#7E22CE"/>
     <text x="87" y="27" font-size="11" font-weight="700" fill="#FFFFFF" text-anchor="middle">performance_stage</text>
-    <text x="170" y="27" font-size="11.5" font-weight="600" fill="#E9D5FF">Dual Audio-Visual Breaks (6/90 videos)</text>
-    <rect x="420" y="12" width="125" height="22" rx="6" fill="#6B21A8" fill-opacity="0.6"/>
-    <text x="482" y="27" font-size="10" font-weight="600" fill="#F3E8FF" text-anchor="middle">Quiet Gaps ≥ 1.0s</text>
+    <text x="170" y="27" font-size="10.5" font-weight="600" fill="#E9D5FF">Dual Audio-Visual Breaks (6/90 videos)</text>
+    <rect x="435" y="12" width="115" height="22" rx="6" fill="#6B21A8" fill-opacity="0.6"/>
+    <text x="492" y="27" font-size="9.5" font-weight="600" fill="#F3E8FF" text-anchor="middle">Quiet Gaps ≥ 1.0s</text>
 
-    <text x="15" y="54" font-size="11" fill="#F3E8FF">• <b>Segment Bounds:</b> 20-30s  |  <b>Overlap:</b> 0s  |  <b>Sampling:</b> 1.0 fps (max 16 frames)</text>
-    <text x="15" y="73" font-size="11" fill="#F3E8FF">• <b>Boundary Logic:</b> Quiet inter-act audio gaps + stage lighting / scene changes</text>
-    <text x="15" y="94" font-size="10" fill="#D8B4FE">• <b>Fallback:</b> Visual shot cuts if audio missing (47% forced cuts due to long acts)</text>
+    <text x="15" y="54" font-size="11" fill="#F3E8FF">• <tspan font-weight="700">Segment Bounds:</tspan> 20-30s  |  <tspan font-weight="700">Overlap:</tspan> 0s  |  <tspan font-weight="700">Sampling:</tspan> 1.0 fps (max 16 frames)</text>
+    <text x="15" y="73" font-size="11" fill="#F3E8FF">• <tspan font-weight="700">Boundary Logic:</tspan> Quiet inter-act audio gaps + stage lighting / scene changes</text>
+    <text x="15" y="94" font-size="10" fill="#D8B4FE">• <tspan font-weight="700">Fallback:</tspan> Visual shot cuts if audio missing (47% forced cuts due to long acts)</text>
   </g>
 
   <!-- Core Segmenter Footer Note -->
   <g transform="translate(670, 805)">
     <rect width="560" height="40" rx="8" fill="#1E293B" stroke="#475569" stroke-width="1"/>
-    <text x="280" y="24" font-size="10.5" fill="#CBD5E1" text-anchor="middle"><b>Shared Segmenter Logic:</b> Selects strongest candidate in [min_len, max_len]; forced cut at max_len; overlap applied backwards.</text>
+    <text x="15" y="24" font-size="10" fill="#CBD5E1"><tspan font-weight="700">Shared segmenter:</tspan> strongest candidate in [min_len, max_len]; else forced cut at max_len</text>
   </g>
 
   <!-- ================= STAGE 4 CONTAINER ================= -->
@@ -301,9 +301,9 @@
     <text x="160" y="70" font-size="10" font-family="monospace" fill="#FECDD3" text-anchor="middle">Cost(y, ŷ) = 0.5·|ln(fpm_ŷ / fpm_y)| / ln(span)</text>
     <text x="160" y="88" font-size="10" font-family="monospace" fill="#FECDD3" text-anchor="middle">+ 0.5·d_signal(y, ŷ)</text>
 
-    <text x="18" y="118" font-size="10.5" fill="#FEE2E2">• <b>Wasted compute:</b> ŷ denser than true y</text>
-    <text x="18" y="136" font-size="10.5" fill="#FEE2E2">• <b>Missed content:</b> ŷ sparser than true y</text>
-    <text x="18" y="154" font-size="10.5" fill="#FEE2E2">• <b>Signal mismatch:</b> Audio vs Visual vs None</text>
+    <text x="18" y="118" font-size="10.5" fill="#FEE2E2">• <tspan font-weight="700">Wasted compute:</tspan> ŷ denser than true y</text>
+    <text x="18" y="136" font-size="10.5" fill="#FEE2E2">• <tspan font-weight="700">Missed content:</tspan> ŷ sparser than true y</text>
+    <text x="18" y="154" font-size="10.5" fill="#FEE2E2">• <tspan font-weight="700">Signal mismatch:</tspan> Audio vs Visual vs None</text>
 
     <!-- Metric Table -->
     <rect x="15" y="165" width="290" height="60" rx="6" fill="#1E293B"/>
@@ -328,11 +328,11 @@
     <rect width="320" height="150" rx="10" fill="url(#cardGradDark)" stroke="#64748B" stroke-width="1.5"/>
     <text x="160" y="24" font-size="13" font-weight="700" fill="#F8FAFC" text-anchor="middle">Calibration &amp; Reliability Check</text>
     
-    <text x="18" y="50" font-size="10.5" fill="#CBD5E1">• <b>Expected Calibration Error:</b> <tspan fill="#34D399" font-weight="700">0.039</tspan></text>
-    <text x="18" y="70" font-size="10.5" fill="#CBD5E1">• <b>Confidence Alignment:</b> 0.85 conf vs 0.84 acc</text>
-    <text x="18" y="90" font-size="10.5" fill="#CBD5E1">• <b>Top 75% Confident:</b> <tspan fill="#60A5FA" font-weight="700">0.912 Accuracy</tspan></text>
-    <text x="18" y="110" font-size="10.5" fill="#CBD5E1">• <b>Top 50% Confident:</b> <tspan fill="#60A5FA" font-weight="700">0.978 Accuracy</tspan></text>
-    <text x="18" y="130" font-size="10.5" fill="#CBD5E1">• <b>Human Agreement:</b> 0.922 (Cohen's κ = <b>0.893</b>)</text>
+    <text x="18" y="50" font-size="10.5" fill="#CBD5E1">• <tspan font-weight="700">Expected Calibration Error:</tspan> <tspan fill="#34D399" font-weight="700">0.039</tspan></text>
+    <text x="18" y="70" font-size="10.5" fill="#CBD5E1">• <tspan font-weight="700">Confidence Alignment:</tspan> 0.85 conf vs 0.84 acc</text>
+    <text x="18" y="90" font-size="10.5" fill="#CBD5E1">• <tspan font-weight="700">Top 75% Confident:</tspan> <tspan fill="#60A5FA" font-weight="700">0.912 Accuracy</tspan></text>
+    <text x="18" y="110" font-size="10.5" fill="#CBD5E1">• <tspan font-weight="700">Top 50% Confident:</tspan> <tspan fill="#60A5FA" font-weight="700">0.978 Accuracy</tspan></text>
+    <text x="18" y="130" font-size="10.5" fill="#CBD5E1">• <tspan font-weight="700">Human Agreement:</tspan> 0.922 (Cohen's κ = <tspan font-weight="700">0.893</tspan>)</text>
   </g>
 
   <!-- ================= CONNECTORS / ARROWS ================= -->
@@ -380,6 +380,6 @@
   <path d="M 1450 270 L 1450 280" fill="none" stroke="#2DD4BF" stroke-width="2" marker-end="url(#arrow-teal)"/>
 
   <!-- Routing Evaluation feed to Regret Metric -->
-  <path d="M 470 830 L 470 880 L 1450 880 L 1450 630" fill="none" stroke="#EF4444" stroke-width="1.5" stroke-dasharray="5,4" marker-end="url(#arrow-rose)"/>
+  <path d="M 470 830 L 470 880 L 1450 880 L 1450 796" fill="none" stroke="#EF4444" stroke-width="1.5" stroke-dasharray="5,4" marker-end="url(#arrow-rose)"/>
   <path d="M 1450 625 L 1450 635" fill="none" stroke="#64748B" stroke-width="1.5" marker-end="url(#arrow-slate)"/>
 </svg>
