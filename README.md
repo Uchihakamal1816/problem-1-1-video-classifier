@@ -21,7 +21,7 @@
 
 ## Executive Summary
 
-Standard video indexing and multimodal RAG systems slice videos using rigid, uniform 10-second windows. This one-size-fits-all approach truncates speech mid-sentence (on our speech-led videos, **66% of cuts from fixed windows of the same average length, ~41 s, land inside active speech**) and breaks cinematic continuity.
+Standard video indexing and multimodal RAG systems slice videos using rigid, uniform 10-second windows and classify videos accordingly.Our method classifies videos by utilizing Encoders and chunk according to speech, frame continuity and static window frame  .
 
 This repository provides an ultra-lightweight, 2-stage adaptive video classification and chunking pipeline:
 1. **Classifier**: A frozen **PE-Core-B/16** vision-language encoder processes 8 sparse keyframes in **~66 ms** (<900 MiB VRAM), classifying videos into **5 major chunking classes** with **84.4% zero-shot accuracy** (dev: 90.0%, test: 73.3%, linear probe: 81.1%).
