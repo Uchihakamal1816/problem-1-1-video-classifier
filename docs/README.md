@@ -16,14 +16,14 @@
 
 ---
 
-## 1. Problem Formulation: Why One-Size-Fits-All Chunking Fails
+## 1. Why One-Size-Fits-All Chunking Fails
 
 Standard video retrieval and multimodal LLM indexing pipelines apply uniform, fixed-window chunking (e.g., rigid 10-second intervals). This naive strategy fails catastrophically across diverse video genres:
-- **Speech & Lectures**: Rigid cuts slice mid-sentence, destroying semantic context and speaker coherence (on our speech-led videos, **66%** of cuts from fixed windows of the same average length, ~41 s, land inside speech).
-- **Films & Narratives**: Fixed cuts split continuous cinematic shots or bridge unnatural scene transitions, generating blurry hybrid frames.
+- **Speech & Lectures**: Cutting a speech midway looses it continuity and will have poor results on temporal runs. (on our speech-led videos, **66%** of cuts from fixed windows of the same average length, ~41 s, land inside speech).
+- **Films & Narratives**: Fixed cuts splits cinematic transitions, generating blurry hybrid frames.
 - **Sports & Action**: Uniform chunks miss dynamic high-motion bursts while over-indexing dead game intervals.
 
-**Our Solution**: An ultra-fast, lightweight 2-stage pipeline:
+**Our Solution**:So to cover these issues we made an hyper light video classifer which follows these two steps:
 1. **Classifier Stage**: A frozen vision-language encoder classifies incoming video into one of **5 major chunking classes** in **~66 ms** using 8 sparse keyframes.
 2. **Chunking Engine Stage**: Dynamically routes the video to a class-tailored segmenter (e.g., **Silero Voice Activity Detection** for speech, shot-boundary detection for film, embedding drift for egocentric motion).
 
@@ -66,7 +66,7 @@ Standard video retrieval and multimodal LLM indexing pipelines apply uniform, fi
 </div>
 
 <details>
-<summary><b>🔍 Click to expand: Specification of the 5 Major Chunking Strategies</b></summary>
+<summary><b> Specification of the 5 Major Chunking Strategies</b></summary>
 
 | Class | Primary Cut-Point Source | Chunk Length | Overlap | Sampling Density | Fallback Policy |
 |---|---|---|---|---|---|
@@ -94,9 +94,9 @@ Evaluated across all 90 videos and on stratified 60-dev / 30-test splits with 95
 | **Linear Probe (Fit Dev, Scored Test)** | 30 | **0.867 [0.73, 0.97]** | **0.876 [0.67, 0.97]** | 0.43 |
 
 <details>
-<summary><b>👥 Human vs. AI Label Check & Cohen's Kappa Analysis</b></summary>
+<summary><b>Cohen's Kappa Analysis and human ai annotator agreement</b></summary>
 
-A human labeller checked all 90 videos. The sheet showed the AI label and the zero-shot prediction next to each video, so this measures agreement between label sets, not a blind inter-rater score:
+I checked all 90 videos. The sheet showed the AI label and the zero-shot prediction next to each video:
 
 | Comparison Pair | Evaluated Set | Raw Agreement | Cohen's Kappa ($\kappa$) | Verdict |
 |---|---|---|---|---|
@@ -104,8 +104,6 @@ A human labeller checked all 90 videos. The sheet showed the AI label and the ze
 | **Human vs. Zero-Shot Prediction** | 90 videos | **85.6%** | **0.804** | Substantial agreement |
 | **Human vs. Zero-Shot Prediction (Test)**| 30 videos | **73.3%** | **0.644** | Moderate-to-high generalization |
 | **AI Labels vs. Zero-Shot Prediction** | 90 videos | **84.4%** | **0.787** | Consistent alignment |
-
-*Disagreements occurred on only 7 of 90 videos (5 speech_led vs. film_ad_animation, 1 egocentric vs. film, 1 sports vs. performance).*
 </details>
 
 ---
@@ -130,10 +128,13 @@ We benchmarked 7 visual foundation encoders on the same machine (separate runs, 
 
 ## 5. Custom Metric: Chunking Regret & Downstream Impact
 
-Standard classification accuracy treats all misclassifications identically. In production, misclassifying `speech_led` as `sports_gameplay` is the costliest confusion in our cost matrix (**1.00**: dense 8 s windows send ~240 frames/min versus ~25 for speech, roughly **10x** more frames, and cut across sentences), while confusing `speech_led` with `performance_stage` costs **0.35** (`performance_stage` vs `film_ad_animation`: **0.56**). In our data no speech video was predicted as sports; the observed errors are `speech_led` to `film_ad_animation` (6) and `film_ad_animation` to `speech_led` (3).
+Standard classification accuracy treats all misclassifications identically. In production, misclassifying `speech_led` as `sports_gameplay` is the costliest confusion in our cost matrix, while confusing `speech_led` with `performance_stage` costs **0.35** (`performance_stage` vs `film_ad_animation`: **0.56**). In our data no speech video was predicted as sports; the observed errors are `speech_led` to `film_ad_animation` (6) and `film_ad_animation` to `speech_led` (3).
+Reason:I noticed that in the tradeoff between gpu computation(RTX 2050)and latency , i was forced to utilize only 8 frames for classifying,though our architecture was pretty good at classifying ,it often stucks with speech_led and film_ad_Animation because the only difference here is pov of video and both are interlinked.
 
 We designed and implemented **Chunking Regret**:
-$$\mathcal{R}(\hat{y}, y) = \text{cost}(\text{Strategy}_{\hat{y}}, \text{Strategy}_y)$$
+$$
+\mathcal{R}(\hat{y}, y) = \operatorname{cost}\left(\operatorname{Strategy}_{\hat{y}}, \operatorname{Strategy}_{y}\right)
+$$
 
 | Predictor Model | Raw Accuracy | Chunking Regret [95% CI] | Wasted Compute Ratio | Skill Score vs Majority |
 |---|---|---|---|---|
