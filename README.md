@@ -38,8 +38,8 @@ This repository provides an ultra-lightweight, 2-stage adaptive video classifica
 
 <div align="center">
 
-![Architecture Diagram](docs/architecture.svg)
-*(Figure 1: End-to-end architecture from sparse keyframe decode to class-specific multimodal chunking. Editable Draw.io source: [`docs/architecture.drawio`](docs/architecture.drawio))*
+![Pipeline](docs/pipeline.png)
+*(Figure 1: Pipeline from keyframe decode to class-specific chunking. Draw.io source: [`docs/pipeline.drawio`](docs/pipeline.drawio))*
 
 </div>
 
@@ -97,8 +97,8 @@ problem-1-1-video-classifier/
 │   ├── README.md               # Technical write-up
 │   ├── result.md               # Detailed evaluation report & metrics
 │   ├── GALLERY.md              # Visual contact sheets for all 90 videos
-│   ├── architecture.svg        # Architecture diagram (SVG)
-│   ├── architecture.drawio     # Editable Draw.io diagram source
+│   ├── pipeline.png            # Pipeline diagram
+│   ├── pipeline.drawio         # Draw.io source of the diagram
 │   └── banner_task1.svg        # Animated pipeline banner
 ├── labels/
 │   ├── chunking_labels_major.csv # Ground-truth labels for all 90 videos

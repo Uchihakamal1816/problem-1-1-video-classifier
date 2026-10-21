@@ -59,9 +59,9 @@ Standard video retrieval and multimodal LLM indexing pipelines apply uniform, fi
 [Semantic Chunks + 95% CI Chunking Regret Evaluation]
 ```
 
-![Architecture Diagram](architecture.svg)
+![Pipeline](pipeline.png)
 
-*(Editable Draw.io source: [`docs/architecture.drawio`](architecture.drawio))*
+*(Draw.io source: [`docs/pipeline.drawio`](pipeline.drawio))*
 
 </div>
 
