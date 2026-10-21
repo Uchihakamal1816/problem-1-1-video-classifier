@@ -2,8 +2,6 @@
 
 Video classifier for chunking: a frozen PE-Core-B/16 image encoder on 8 keyframes per video, classifying into **5 major classes**. Each class selects a chunking strategy. Reproduce with `run.yaml`; the visual check is in [GALLERY.md](GALLERY.md).
 
-*(See full architecture diagram: [architecture.svg](architecture.svg) / editable Draw.io source: [architecture.drawio](architecture.drawio))*
-
 ## Setup and protocol
 
 - **Data:** 90 Video-MME videos, labelled with 5 major classes (`labels/chunking_labels_major.csv`, which also keeps each video's fine label).

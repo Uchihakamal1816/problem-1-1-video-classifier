@@ -1,158 +1,82 @@
-<div align="center">
+# Video classifier for chunking
 
-![Adaptive Multimodal Video Chunking](banner_task1.svg)
+Sai Kamal Nannuri (Uchihakamal1816) | Task 1, Video Classifier
 
-# Adaptive Multimodal Video Chunking via Vision-Language Classification
-**Author:** Sai Kamal Nannuri (`Uchihakamal1816`) • **Domain:** Video Processing, Multimodal RAG & Foundation Models
+How to use this file: every line starting with `TYPE:` is a gap for you to write in your own words (the keywords after it are reminders, not text to paste). Delete the keywords once you have written the paragraph. Tables are numbers from the repo; check them against `docs/result.md`. Target: 2 pages.
 
-![Python](https://img.shields.io/badge/Python-3.10+-3776AB.svg?logo=python&logoColor=white)
-![Model](https://img.shields.io/badge/Encoder-PE--Core--B%2F16%20(94M)-indigo.svg)
-![Zero-shot accuracy, all 90](https://img.shields.io/badge/Zero--shot%20acc.%20(all%2090)-84.4%25%20%5B0.77%2C%200.91%5D-brightgreen.svg)
-![Zero-shot accuracy, test 30](https://img.shields.io/badge/Zero--shot%20acc.%20(test%2030)-73.3%25%20%5B0.57%2C%200.87%5D-yellowgreen.svg)
-![Inference Latency](https://img.shields.io/badge/Encode%20Latency-66ms%20(p90%2069ms)-blue.svg)
-![Cohen Kappa](https://img.shields.io/badge/Human--AI%20Kappa-κ%20%3D%200.893-purple.svg)
+## 1. Problem
 
-</div>
+> TYPE: 2-3 sentences. Why the best way to chunk a video depends on what kind of video it is; what the classifier decides; what "lightweight and fast" means here.
+> Keywords: video index, chunking strategy per video type, fixed windows cut speech mid-sentence, classifier picks the strategy, lightweight.
+>
+> Your line from the README, to reuse or replace: "Our method classifies videos by utilizing Encoders and chunk according to speech, frame continuity and static window frame."
 
----
+## 2. Classes and what each one gets
 
-## 1. Problem Formulation: Why One-Size-Fits-All Chunking Fails
+| Class | Videos | Cut points | Chunk length |
+|---|---|---|---|
+| speech_led | 39 | speech pauses (Silero VAD, pause >= 0.5 s) | 20-60 s |
+| sports_gameplay | 19 | fixed windows, 2 s overlap | 8 s |
+| film_ad_animation | 16 | shot / scene cuts | 8-30 s |
+| egocentric_handheld | 10 | embedding drift, sampled every 3 s | 10-20 s |
+| performance_stage | 6 | quiet audio gaps + shot cuts | 20-30 s |
 
-Standard video retrieval and multimodal LLM indexing pipelines apply uniform, fixed-window chunking (e.g., rigid 10-second intervals). This naive strategy fails catastrophically across diverse video genres:
-- **Speech & Lectures**: Rigid cuts slice mid-sentence, destroying semantic context and speaker coherence (on our speech-led videos, **66%** of cuts from fixed windows of the same average length, ~41 s, land inside speech).
-- **Films & Narratives**: Fixed cuts split continuous cinematic shots or bridge unnatural scene transitions, generating blurry hybrid frames.
-- **Sports & Action**: Uniform chunks miss dynamic high-motion bursts while over-indexing dead game intervals.
+> TYPE: why these 5 classes. 
+> Keywords: merged 8 fine classes into 5 because they get the same chunking; decided on dev videos only; no wildlife / fixed-camera class because no such videos in the 90; speech_led vs film_ad_animation is the main confusion.
 
-**Our Solution**: An ultra-fast, lightweight 2-stage pipeline:
-1. **Classifier Stage**: A frozen vision-language encoder classifies incoming video into one of **5 major chunking classes** in **~66 ms** using 8 sparse keyframes.
-2. **Chunking Engine Stage**: Dynamically routes the video to a class-tailored segmenter (e.g., **Silero Voice Activity Detection** for speech, shot-boundary detection for film, embedding drift for egocentric motion).
+## 3. Pipeline and feature engineering
 
----
+> DRAW: one draw.io diagram here (decode -> encode -> classify -> route -> chunk). Save it as `docs/diagram.drawio` and export a PNG.
 
-## 2. Pipeline Architecture & Strategy Routing
+> TYPE: the pipeline in your words, one paragraph, then the features.
+> Keywords (pipeline): 8 sparse keyframes with PyAV (about 150 ms, no full decode), frozen PE-Core-B/16 image tower (94M, fp16), mean of the 8 frame embeddings, L2 norm, cosine to class prompts (zero-shot) or logistic regression (probe), route to the class strategy.
+> Keywords (feature engineering): which frames and why 8; why mean-pool; prompt ensemble per class; audio-side features for chunking (VAD speech ratio, quiet gaps); fallback when there is no audio.
 
-<div align="center">
+## 4. Evaluation: metrics and criteria
 
-### Pipeline Flow
-*A 2-tier architecture measured on a 4 GB laptop GPU (<1 GB VRAM):*
+| Setup | Videos | Accuracy [95% CI] | Macro-F1 |
+|---|---|---|---|
+| Zero-shot, all | 90 | 0.844 [0.77, 0.91] | 0.843 |
+| Zero-shot, dev | 60 | 0.900 [0.82, 0.97] | 0.897 |
+| Zero-shot, test | 30 | 0.733 [0.57, 0.87] | 0.757 |
+| Linear probe, 5-fold CV, all | 90 | 0.811 [0.73, 0.89] | 0.820 |
+| Probe fit on dev, scored on test | 30 | 0.867 [0.73, 0.97] | 0.876 |
 
-```
-[Raw Input Video] (Video-MME; 41 s to 59 min in our sample)
-         │
-         ▼
-[Stage 1: Sparse Keyframe Decode] ──► 8 evenly spaced keyframes via PyAV (~150ms, no full decode)
-         │
-         ▼
-[Stage 2: Frozen PE-Core-B/16] ────► 94M parameter image tower, fp16 (~66ms, 899 MiB VRAM)
-         │
-         ▼
-[Stage 3: 5-Class Classifier] ─────► Zero-shot prompt ensemble / Linear Probe (84.4% accuracy)
-         │
-         ├────────────────────────────────┬───────────────────────────────┐
-         ▼                                ▼                               ▼
-  [speech_led]                   [film_ad_animation]              [sports_gameplay]
-  Silero VAD Pauses ≥ 0.5s        Shot / Scene Cuts                Fixed 8s Windows
-  (20-60s chunks, 0.5 fps)        (8-30s chunks, 1 fps)            (2s overlap, 3 fps)
-         │                                │                               │
-         ├────────────────────────────────┴───────────────────────────────┘
-         ▼
-[Semantic Chunks + 95% CI Chunking Regret Evaluation]
-```
+Majority-class baseline: 0.43.
 
-![Architecture Diagram](architecture.svg)
+> TYPE: the metrics you chose and the pass criteria.
+> Keywords: accuracy, macro-F1, bootstrap CI over videos, dev/test split with prompts tuned on dev only; chunking regret (cost of a wrong class = how different the two strategies are: frames per minute and cut signal; zero-shot regret 0.084, skill 0.81 vs always-majority); calibration (ECE 0.039); what you call good enough and why.
 
-*(Editable Draw.io source: [`docs/architecture.drawio`](architecture.drawio))*
+> TYPE: how you checked the labels.
+> Keywords: labels first assigned by AI from contact sheets, then you checked all 90; agreement 92.2%, kappa 0.893; you saw the AI labels (not blind); 7 disagreements (5 speech vs film).
 
-</div>
+## 5. Accuracy, latency, size
 
-<details>
-<summary><b>🔍 Click to expand: Specification of the 5 Major Chunking Strategies</b></summary>
+| Encoder | Image params | Encode ms (8 frames) | Probe accuracy |
+|---|---|---|---|
+| MobileCLIP2-S0 | 11.4M | 42 | 0.756 |
+| MobileCLIP2-S2 | 35.7M | 87 | 0.789 |
+| MobileCLIP2-B | 86.3M | 50 | 0.778 |
+| SigLIP2-B/16 | 92.9M | 53 | 0.789 |
+| PE-Core-B/16 (chosen) | 93.7M | 59 | 0.811 |
+| PE-Core-L/14 | 317.2M | 417 | 0.811 |
+| Qwen3-VL-Embedding-2B | 2127.5M | 661 | 0.811 |
 
-| Class | Primary Cut-Point Source | Chunk Length | Overlap | Sampling Density | Fallback Policy |
-|---|---|---|---|---|---|
-| **`speech_led`** (39 videos) | **Silero VAD speech pauses** ($\ge 0.5$ s) | 20–60 s | 1 s | 0.5 fps, max 16 frames | Falls back to shot cuts if speech ratio $< 15\%$ |
-| **`film_ad_animation`** (16 videos) | **Shot cuts** (keyframe color histogram distance) | 8–30 s | 0 s | 1.0 fps, max 16 frames | Forced cut at 30 s if no cut candidate |
-| **`sports_gameplay`** (19 videos) | **Fixed rolling windows** | 8 s | 2 s | 3.0 fps, max 24 frames | None (deterministic coverage) |
-| **`egocentric_handheld`** (10 videos) | **Embedding drift** (sampled every 3s) | 10–20 s | 2 s | 1.0 fps, max 16 frames | Falls back to fixed 15s if encoder missing |
-| **`performance_stage`** (6 videos) | **Audio quiet gaps** ($\ge 1$ s) + shot cuts | 20–30 s | 0 s | 1.0 fps, max 16 frames | Falls back to shot cuts if no audio stream |
+> TYPE: why PE-Core-B/16.
+> Keywords: same accuracy as the 7-11x slower models; MobileCLIP2-S0 is 8x smaller but lower accuracy (inside the interval); 899 MiB GPU; live encode 66 ms (the table's 59 ms is from the benchmark runs); latencies are rough, separate runs.
 
-</details>
+## 6. Deployment (on paper)
 
----
+> TYPE: how you would run this at scale.
+> Keywords: per video about 150 ms decode + 66 ms encode (my estimate: roughly 10-18k videos per hour per GPU if run one after another, more if decode and encode overlap); decode on CPU workers, encode on GPU in batches; cache embeddings; VAD about 77x real time and shot detection about 486x real time on CPU, run only for the classes that need them; CPU fallback; routing table in a config file (`configs/chunking_major.yaml`); monitoring (class mix, confidence / calibration, share of forced cuts); when to relabel or retrain; rollback = fixed windows.
 
-## 3. Empirical Results & Human Validation
+## 7. Limits
 
-### A. Classification Performance on VideoMME (90 Videos)
-Evaluated across all 90 videos and on stratified 60-dev / 30-test splits with 95% bootstrap confidence intervals:
+> TYPE: what could be wrong with these numbers.
+> Keywords: only 90 videos, so wide intervals; test split looked at 5 times (see `results/prompt_eval/log.jsonl`); 5 classes is an easier task than 8 (8-class zero-shot test was 0.633); labels not blind; chunk boundaries have no ground truth, so chunking quality is only measured by cuts inside speech (18% vs 66% for fixed windows of the same average length, same detector that placed the cuts); no wildlife class.
 
-| Evaluation Setup | Videos | Accuracy [95% CI] | Macro-F1 [95% CI] | Majority Baseline |
-|---|---|---|---|---|
-| **Zero-shot (Prompt Ensemble), All** | 90 | **0.844 [0.77, 0.91]** | **0.843 [0.75, 0.92]** | 0.43 |
-| **Zero-shot, Dev Split** | 60 | **0.900 [0.82, 0.97]** | **0.897 [0.78, 0.97]** | 0.43 |
-| **Zero-shot, Test Split (Hold-out)** | 30 | **0.733 [0.57, 0.87]** | **0.757 [0.57, 0.87]** | 0.43 |
-| **Linear Probe (5-Fold CV), All** | 90 | **0.811 [0.73, 0.89]** | **0.820 [0.73, 0.89]** | 0.43 |
-| **Linear Probe (Fit Dev, Scored Test)** | 30 | **0.867 [0.73, 0.97]** | **0.876 [0.67, 0.97]** | 0.43 |
+## Files
 
-<details>
-<summary><b>👥 Human vs. AI Label Check & Cohen's Kappa Analysis</b></summary>
-
-A human labeller checked all 90 videos. The sheet showed the AI label and the zero-shot prediction next to each video, so this measures agreement between label sets, not a blind inter-rater score:
-
-| Comparison Pair | Evaluated Set | Raw Agreement | Cohen's Kappa ($\kappa$) | Verdict |
-|---|---|---|---|---|
-| **Human vs. AI Ground Truth** | 90 videos | **92.2%** | **0.893** | Almost perfect agreement |
-| **Human vs. Zero-Shot Prediction** | 90 videos | **85.6%** | **0.804** | Substantial agreement |
-| **Human vs. Zero-Shot Prediction (Test)**| 30 videos | **73.3%** | **0.644** | Moderate-to-high generalization |
-| **AI Labels vs. Zero-Shot Prediction** | 90 videos | **84.4%** | **0.787** | Consistent alignment |
-
-*Disagreements occurred on only 7 of 90 videos (5 speech_led vs. film_ad_animation, 1 egocentric vs. film, 1 sports vs. performance).*
-</details>
-
----
-
-## 4. Accuracy, Latency & Model Size Trade-Off
-
-We benchmarked 7 visual foundation encoders on the same machine (separate runs, so latencies are rough) to find the accuracy/latency frontier:
-
-| Vision Encoder | Image Parameters | Encode Latency (8 frames) | Probe Accuracy [95% CI] | Probe Macro-F1 | Status |
-|---|---|---|---|---|---|
-| **MobileCLIP2-S0** | 11.4 M | **42 ms** | 0.756 [0.67, 0.84] | 0.745 | Ultra-lightweight edge |
-| **MobileCLIP2-S2** | 35.7 M | **87 ms** | 0.789 [0.70, 0.88] | 0.774 | Mid-tier |
-| **MobileCLIP2-B** | 86.3 M | **50 ms** | 0.778 [0.69, 0.86] | 0.778 | Sub-optimal |
-| **SigLIP2-B/16** | 92.9 M | **53 ms** | 0.789 [0.71, 0.87] | 0.798 | Strong baseline |
-| **PE-Core-B/16 (Chosen)** | **93.7 M** | **59 ms** | **0.811 [0.73, 0.89]** | **0.820** | **Highest accuracy among the fast encoders** |
-| **PE-Core-L/14** | 317.2 M | 417 ms | 0.811 [0.73, 0.89] | 0.819 | 7x slower, no gain |
-| **Qwen3-VL-Embedding-2B** | 2127.5 M | 661 ms | 0.811 [0.73, 0.89] | 0.778 | 11x slower, no gain |
-
-> **Key Takeaway**: `PE-Core-B/16` achieves the peak accuracy frontier at only **59 ms encode time** (benchmark-run median; 66 ms live) and **899 MiB peak VRAM**. Giant multimodal models like `Qwen3-VL-2B` are 11x slower without any statistical accuracy improvement.
-
----
-
-## 5. Custom Metric: Chunking Regret & Downstream Impact
-
-Standard classification accuracy treats all misclassifications identically. In production, misclassifying `speech_led` as `sports_gameplay` is the costliest confusion in our cost matrix (**1.00**: dense 8 s windows send ~240 frames/min versus ~25 for speech, roughly **10x** more frames, and cut across sentences), while confusing `speech_led` with `performance_stage` costs **0.35** (`performance_stage` vs `film_ad_animation`: **0.56**). In our data no speech video was predicted as sports; the observed errors are `speech_led` to `film_ad_animation` (6) and `film_ad_animation` to `speech_led` (3).
-
-We designed and implemented **Chunking Regret**:
-$$\mathcal{R}(\hat{y}, y) = \text{cost}(\text{Strategy}_{\hat{y}}, \text{Strategy}_y)$$
-
-| Predictor Model | Raw Accuracy | Chunking Regret [95% CI] | Wasted Compute Ratio | Skill Score vs Majority |
-|---|---|---|---|---|
-| **Zero-shot (All 90)** | **0.844** | **0.084 [0.04, 0.13]** | **0.012** | **0.81** |
-| **Linear Probe (CV)** | 0.811 | 0.117 [0.07, 0.17] | 0.018 | 0.73 |
-| **Probe (Scored on Test)** | **0.867** | **0.090 [0.02, 0.18]** | **0.005** | **0.79** |
-
-### Downstream Chunking Quality:
-- **Silero VAD Speech Pause Cuts**: Slices inside active speech only **18%** of the time (vs. **66%** under fixed windows of the same average length).
-- **Processing Throughput**: Auto-VAD processes audio at **~77x real-time**; shot-boundary detection runs at **~486x real-time** on CPU.
-
----
-
-## 6. Visual Gallery & Inspection
-
-A visual contact sheet gallery with side-by-side keyframes, ground-truth classes, and zero-shot predictions for all 90 videos is documented in **[`docs/GALLERY.md`](GALLERY.md)**:
-- [Page 1 (Videos 01-15)](gallery/page_01.jpg)
-- [Page 2 (Videos 16-30)](gallery/page_02.jpg)
-- [Page 3 (Videos 31-45)](gallery/page_03.jpg)
-- [Page 4 (Videos 46-60)](gallery/page_04.jpg)
-- [Page 5 (Videos 61-75)](gallery/page_05.jpg)
-- [Page 6 (Videos 76-90)](gallery/page_06.jpg)
+- `docs/result.md`: all numbers and caveats.
+- `docs/GALLERY.md`: two frames, ground truth and prediction for every video.
+- `run.yaml`: the commands that reproduce everything.
